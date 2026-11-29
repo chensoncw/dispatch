@@ -1,0 +1,20 @@
+{
+    "_":  "Monday Nov 30 weekly rate card: Mr. Drill alone with the two figures. Words approved in the Mr. Drill video; card cut to a short summary at Chenson's request 2026-11-29 and approved by him the same day. approved stays false until the rendered card is checked on GitHub.",
+    "approved":  false,
+    "big":  true,
+    "platforms":  [
+                      "facebook"
+                  ],
+    "template":  "drill-rate",
+    "skin":  "plain",
+    "natural":  true,
+    "bg":  "DIO5",
+    "eyebrow":  "The Weekly Rate",
+    "headline":  "Rates Dipped The Week\nOf Thanksgiving",
+    "stat_a":  { "label":  "30-Year Fixed", "value":  "7.21%" },
+    "stat_b":  { "label":  "15-Year Fixed", "value":  "6.54%" },
+    "drill_line":  "Both are a little lower than the week before.",
+    "source":  "Freddie Mac PMMS, released Wed Nov 25, 2026 (holiday week) \u00b7 read Nov 26, 2026",
+    "disclaimer":  "General information, not loan advice. Talk to your lender about your own rate.",
+    "hashtag":  "#MarketUpdate"
+}
