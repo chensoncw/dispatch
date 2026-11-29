@@ -11,7 +11,7 @@
     "series": 6,
     "_default": 12
   },
-  "count": 44,
+  "count": 49,
   "by_year": {
     "2026": {
       "2026-09": [
@@ -238,6 +238,33 @@
           "date": "2026-11-27",
           "topic": "foreclosure",
           "headline": "What Happens After A Foreclosure Notice In Georgia?"
+        },
+        {
+          "date": "2026-11-30",
+          "topic": "rates",
+          "headline": "Rates Dipped The Week Of Thanksgiving"
+        }
+      ],
+      "2026-12": [
+        {
+          "date": "2026-12-01",
+          "topic": "inspection",
+          "headline": "Why Hire An Inspector Before You Own It?"
+        },
+        {
+          "date": "2026-12-02",
+          "topic": "smell",
+          "headline": "Would A Buyer Skip A House Over A Smell?"
+        },
+        {
+          "date": "2026-12-03",
+          "topic": "energy",
+          "headline": "What Uses The Most Energy In A Home?"
+        },
+        {
+          "date": "2026-12-04",
+          "topic": "fakelisting",
+          "headline": "Is That Listing Even Real?"
         }
       ]
     }
@@ -1777,6 +1804,174 @@
         ],
         "source": null
       }
+    ],
+    "rates": [
+      {
+        "date": "2026-11-30",
+        "year": "2026",
+        "month": "2026-11",
+        "topic": "rates",
+        "template": "drill-rate",
+        "slot": "drill",
+        "headline": "Rates Dipped The Week Of Thanksgiving",
+        "said": [
+          "facebook",
+          "DIO5",
+          "Rates Dipped The Week\nOf Thanksgiving",
+          "30-Year Fixed",
+          "7.21%",
+          "15-Year Fixed",
+          "6.54%",
+          "Both are a little lower than the week before."
+        ],
+        "keywords": [
+          "week",
+          "year",
+          "fixed",
+          "facebook",
+          "dio5",
+          "rates",
+          "dipped",
+          "thanksgiving",
+          "both",
+          "little",
+          "lower",
+          "before"
+        ],
+        "source": "Freddie Mac PMMS, released Wed Nov 25, 2026 (holiday week) · read Nov 26, 2026"
+      }
+    ],
+    "inspection": [
+      {
+        "date": "2026-12-01",
+        "year": "2026",
+        "month": "2026-12",
+        "topic": "inspection",
+        "template": "teaching-answer-summary",
+        "slot": "teaching",
+        "headline": "Why Hire An Inspector Before You Own It?",
+        "said": [
+          "facebook",
+          "titan",
+          "DIO1",
+          "Why Hire An Inspector\nBefore You Own It?",
+          "An inspection is a thorough look at a home's physical condition. It's there to protect the buyer."
+        ],
+        "keywords": [
+          "facebook",
+          "titan",
+          "dio1",
+          "hire",
+          "inspector",
+          "before",
+          "inspection",
+          "thorough",
+          "look",
+          "home",
+          "physical",
+          "condition"
+        ],
+        "source": "Chase, Inspection vs. Appraisal · published Jun 16, 2026 · read Nov 28, 2026"
+      }
+    ],
+    "smell": [
+      {
+        "date": "2026-12-02",
+        "year": "2026",
+        "month": "2026-12",
+        "topic": "smell",
+        "template": "teaching-answer-summary",
+        "slot": "teaching",
+        "headline": "Would A Buyer Skip A House Over A Smell?",
+        "said": [
+          "facebook",
+          "titan",
+          "DIO2",
+          "Would A Buyer Skip\nA House Over A Smell?",
+          "Agents say lingering odors can turn buyers off and prevent an offer."
+        ],
+        "keywords": [
+          "facebook",
+          "titan",
+          "dio2",
+          "buyer",
+          "skip",
+          "house",
+          "over",
+          "smell",
+          "agents",
+          "lingering",
+          "odors",
+          "turn"
+        ],
+        "source": "NAR REALTOR News, 25 Home Showing Offenses · Mar 5, 2026 · read Nov 28, 2026"
+      }
+    ],
+    "energy": [
+      {
+        "date": "2026-12-03",
+        "year": "2026",
+        "month": "2026-12",
+        "topic": "energy",
+        "template": "teaching-answer-summary",
+        "slot": "teaching",
+        "headline": "What Uses The Most Energy In A Home?",
+        "said": [
+          "facebook",
+          "titan",
+          "DIO3",
+          "What Uses The Most\nEnergy In A Home?",
+          "Heating typically uses more energy, and costs more, than anything else in a home."
+        ],
+        "keywords": [
+          "uses",
+          "energy",
+          "home",
+          "more",
+          "facebook",
+          "titan",
+          "dio3",
+          "most",
+          "heating",
+          "typically",
+          "costs",
+          "anything"
+        ],
+        "source": "U.S. Department of Energy, Home Upgrades · updated Jun 8, 2026 · read Nov 28, 2026"
+      }
+    ],
+    "fakelisting": [
+      {
+        "date": "2026-12-04",
+        "year": "2026",
+        "month": "2026-12",
+        "topic": "fakelisting",
+        "template": "teaching-answer-summary",
+        "slot": "teaching",
+        "headline": "Is That Listing Even Real?",
+        "said": [
+          "facebook",
+          "titan",
+          "DIO4",
+          "Is That Listing\nEven Real?",
+          "Someone can copy a real listing and repost it with their own contact info. The house is real, but the listing isn't."
+        ],
+        "keywords": [
+          "listing",
+          "real",
+          "facebook",
+          "titan",
+          "dio4",
+          "even",
+          "someone",
+          "copy",
+          "repost",
+          "contact",
+          "info",
+          "house"
+        ],
+        "source": "FTC, Rental Listing Scams · updated June 2026 · read Nov 28, 2026"
+      }
     ]
   },
   "entries": [
@@ -3242,6 +3437,164 @@
         "owner"
       ],
       "source": "Georgia Legal Aid (updated Feb 13, 2026) · Georgia Attorney General (read Nov 20, 2026)"
+    },
+    {
+      "date": "2026-11-30",
+      "year": "2026",
+      "month": "2026-11",
+      "topic": "rates",
+      "template": "drill-rate",
+      "slot": "drill",
+      "headline": "Rates Dipped The Week Of Thanksgiving",
+      "said": [
+        "facebook",
+        "DIO5",
+        "Rates Dipped The Week\nOf Thanksgiving",
+        "30-Year Fixed",
+        "7.21%",
+        "15-Year Fixed",
+        "6.54%",
+        "Both are a little lower than the week before."
+      ],
+      "keywords": [
+        "week",
+        "year",
+        "fixed",
+        "facebook",
+        "dio5",
+        "rates",
+        "dipped",
+        "thanksgiving",
+        "both",
+        "little",
+        "lower",
+        "before"
+      ],
+      "source": "Freddie Mac PMMS, released Wed Nov 25, 2026 (holiday week) · read Nov 26, 2026"
+    },
+    {
+      "date": "2026-12-01",
+      "year": "2026",
+      "month": "2026-12",
+      "topic": "inspection",
+      "template": "teaching-answer-summary",
+      "slot": "teaching",
+      "headline": "Why Hire An Inspector Before You Own It?",
+      "said": [
+        "facebook",
+        "titan",
+        "DIO1",
+        "Why Hire An Inspector\nBefore You Own It?",
+        "An inspection is a thorough look at a home's physical condition. It's there to protect the buyer."
+      ],
+      "keywords": [
+        "facebook",
+        "titan",
+        "dio1",
+        "hire",
+        "inspector",
+        "before",
+        "inspection",
+        "thorough",
+        "look",
+        "home",
+        "physical",
+        "condition"
+      ],
+      "source": "Chase, Inspection vs. Appraisal · published Jun 16, 2026 · read Nov 28, 2026"
+    },
+    {
+      "date": "2026-12-02",
+      "year": "2026",
+      "month": "2026-12",
+      "topic": "smell",
+      "template": "teaching-answer-summary",
+      "slot": "teaching",
+      "headline": "Would A Buyer Skip A House Over A Smell?",
+      "said": [
+        "facebook",
+        "titan",
+        "DIO2",
+        "Would A Buyer Skip\nA House Over A Smell?",
+        "Agents say lingering odors can turn buyers off and prevent an offer."
+      ],
+      "keywords": [
+        "facebook",
+        "titan",
+        "dio2",
+        "buyer",
+        "skip",
+        "house",
+        "over",
+        "smell",
+        "agents",
+        "lingering",
+        "odors",
+        "turn"
+      ],
+      "source": "NAR REALTOR News, 25 Home Showing Offenses · Mar 5, 2026 · read Nov 28, 2026"
+    },
+    {
+      "date": "2026-12-03",
+      "year": "2026",
+      "month": "2026-12",
+      "topic": "energy",
+      "template": "teaching-answer-summary",
+      "slot": "teaching",
+      "headline": "What Uses The Most Energy In A Home?",
+      "said": [
+        "facebook",
+        "titan",
+        "DIO3",
+        "What Uses The Most\nEnergy In A Home?",
+        "Heating typically uses more energy, and costs more, than anything else in a home."
+      ],
+      "keywords": [
+        "uses",
+        "energy",
+        "home",
+        "more",
+        "facebook",
+        "titan",
+        "dio3",
+        "most",
+        "heating",
+        "typically",
+        "costs",
+        "anything"
+      ],
+      "source": "U.S. Department of Energy, Home Upgrades · updated Jun 8, 2026 · read Nov 28, 2026"
+    },
+    {
+      "date": "2026-12-04",
+      "year": "2026",
+      "month": "2026-12",
+      "topic": "fakelisting",
+      "template": "teaching-answer-summary",
+      "slot": "teaching",
+      "headline": "Is That Listing Even Real?",
+      "said": [
+        "facebook",
+        "titan",
+        "DIO4",
+        "Is That Listing\nEven Real?",
+        "Someone can copy a real listing and repost it with their own contact info. The house is real, but the listing isn't."
+      ],
+      "keywords": [
+        "listing",
+        "real",
+        "facebook",
+        "titan",
+        "dio4",
+        "even",
+        "someone",
+        "copy",
+        "repost",
+        "contact",
+        "info",
+        "house"
+      ],
+      "source": "FTC, Rental Listing Scams · updated June 2026 · read Nov 28, 2026"
     }
   ]
 }
