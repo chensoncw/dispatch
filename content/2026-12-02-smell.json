@@ -1,0 +1,21 @@
+{
+    "_":  "APPROVED WORDS (Chenson, 2026-11-28), CUT TO A SHORT SUMMARY by Social on 2026-11-29 because Chenson said cards are a summary, not the full script, and told Social to write it (not Titan and Echo). Every word comes from the approved script line. Full-text version: content\\_ARCHIVE-full-text-2026-11-29. approved is false until Chenson sees the rendered card.",
+    "approved":  false,
+    "big":  true,
+    "platforms":  [
+                      "facebook"
+                  ],
+    "template":  "teaching-answer-summary",
+    "summary_by":  "titan",
+    "skin":  "plain",
+    "natural":  true,
+    "bg":  "DIO2",
+    "eyebrow":  "The House That Won\u0027t Sell",
+    "headline":  "Would A Buyer Skip\nA House Over A Smell?",
+    "titan_answer":  "Agents say lingering odors can turn buyers off and prevent an offer.",
+    "source":  "NAR REALTOR News, 25 Home Showing Offenses · Mar 5, 2026 · read Nov 28, 2026",
+    "disclaimer":  "General information from what agents say. It says nothing about any one home, and it is not a price or a prediction.",
+    "titan_pose":  "titan-alt",
+    "echo_pose":  "echo-notepad",
+    "hashtag":  "#RealEstateExplained"
+}
