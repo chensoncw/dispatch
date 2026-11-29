@@ -167,6 +167,19 @@ body{margin:0;background:var(--ground);color:var(--ink);
 .sumtext p{margin:0;font-size:31px;line-height:1.42;font-weight:600;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65)}
 .card.story .sumtext p{font-size:36px}
 .card.light .sumtext p{color:#1B2430;text-shadow:none}
+.card.bigtype .head{font-size:72px;line-height:1.05}
+.card.bigtype.photo .bub2 p,.card.bigtype .bub2 p{font-size:33px;line-height:1.26;text-transform:capitalize}
+.card.bigtype.photo .bub2 .nm{font-size:16px}
+.card.bigtype .turn.a .who img{height:230px}
+.card.bigtype.photo .bub2 p,.card.bigtype .bub2 p{font-size:42px;line-height:1.22}
+.card.bigtype .sumtext p{font-size:36px;line-height:1.3;text-transform:capitalize}
+.drillrow{flex:1;display:flex;align-items:center;margin-top:6px}
+.dfig{flex:0 0 470px;display:flex;align-items:flex-end}.dfig img{height:640px;width:auto;margin-left:-70px;display:block}
+.dcol{flex:1;display:flex;flex-direction:column;gap:14px}
+.dbar{background:rgba(16,30,64,.92);border-left:6px solid #D9A441;padding:14px 26px}
+.dbar small{display:block;font-family:'Archivo',Arial,sans-serif;font-weight:700;font-size:18px;letter-spacing:.16em;color:#D9A441;text-transform:uppercase}
+.dbar b{font-family:'Archivo',Arial,sans-serif;font-weight:900;font-size:72px;line-height:1.05;color:#fff}
+.dline{margin:10px 0 0;font-family:'Roboto',Arial,sans-serif;font-weight:700;font-size:44px;line-height:1.2;color:#fff;text-transform:capitalize;text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.75)}
 
 /* echo line — the standing device */
 .echo{margin-top:auto;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;
@@ -769,6 +782,15 @@ T['teaching-answer-summary'] = function(c){
     '</div></div>' + foot(c);
 };
 
+/* Mr. Drill, alone, with two figures (Monday weekly rate). Added 2026-11-29. Fields: eyebrow, headline, stat_a, stat_b {label,value}, drill_line, source, disclaimer, drill_pose (default mr-drill-present). */
+T['drill-rate'] = function(c){
+  return eyebrow(c.eyebrow||'Market') + head(c.headline) +
+    '<div class="drillrow"><div class="dfig"><img src="'+pose(c.drill_pose||'mr-drill-present')+'" alt=""></div><div class="dcol">'+
+    '<div class="dbar"><small>'+esc(c.stat_a.label)+'</small><b>'+esc(c.stat_a.value)+'</b></div>'+
+    '<div class="dbar"><small>'+esc(c.stat_b.label)+'</small><b>'+esc(c.stat_b.value)+'</b></div>'+
+    '<p class="dline">'+rich(c.drill_line)+'</p></div></div>' + foot(c);
+};
+
 T['teaching-definition'] = function(c){
   return eyebrow(c.eyebrow||'Teaching') + head('What People Actually Mean By') +
     '<div class="defn"><div class="term">'+esc(c.term)+'</div><p>'+rich(c.definition)+'</p></div>' +
@@ -930,7 +952,8 @@ function renderCard(c, story){
   var tall  = story ? ' story' : '';
   var bg = bgId(c), photo = '', style = '';
   if (bg) { photo = ' photo' + ((c.natural === true || (c.template === 'teaching-answer-summary' && c.natural !== false)) ? ' natural' : ''); theme = ''; style = ' style="--bg:url(backgrounds/'+bg+'.jpg)"'; }   // a photo card is always the dark colourway
-  return '<div class="card'+theme+photo+tall+'"'+style+'>'+ skin(c.skin||'plain') + marks(c.marks) +
+  var big = (c.big === true) ? ' bigtype' : '';   // optional: larger lettering, every word capitalised, bigger heading (Chenson 2026-11-29). Off by default.
+  return '<div class="card'+theme+photo+tall+big+'"'+style+'>'+ skin(c.skin||'plain') + marks(c.marks) +
          '<div class="hair"></div>'+
          '<div class="body">'+ fn(c) +'</div>'+ sig() +'</div>';
 }
