@@ -1,0 +1,21 @@
+{
+    "_":  "APPROVED WORDS (Chenson, 2026-11-28), CUT TO A SHORT SUMMARY by Social on 2026-11-29 because Chenson said cards are a summary, not the full script, and told Social to write it (not Titan and Echo). Every word comes from the approved script line. Full-text version: content\\_ARCHIVE-full-text-2026-11-29. approved is false until Chenson sees the rendered card.",
+    "approved":  false,
+    "big":  true,
+    "platforms":  [
+                      "facebook"
+                  ],
+    "template":  "teaching-answer-summary",
+    "summary_by":  "titan",
+    "skin":  "plain",
+    "natural":  false,
+    "bg":  "DIO1",
+    "eyebrow":  "The Money After The Down Payment",
+    "headline":  "Why Hire An Inspector\nBefore You Own It?",
+    "titan_answer":  "An inspection is a thorough look at a home\u0027s physical condition. It\u0027s there to protect the buyer.",
+    "source":  "Chase, Inspection vs. Appraisal · published Jun 16, 2026 · read Nov 28, 2026",
+    "disclaimer":  "General information, not loan advice. Whether an inspection or appraisal applies to your own loan is a question for your lender.",
+    "titan_pose":  "titan-alt",
+    "echo_pose":  "echo-notepad",
+    "hashtag":  "#RealEstateExplained"
+}
