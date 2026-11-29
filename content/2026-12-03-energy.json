@@ -1,0 +1,21 @@
+{
+    "_":  "APPROVED WORDS (Chenson, 2026-11-28), CUT TO A SHORT SUMMARY by Social on 2026-11-29 because Chenson said cards are a summary, not the full script, and told Social to write it (not Titan and Echo). Every word comes from the approved script line. Full-text version: content\\_ARCHIVE-full-text-2026-11-29. approved is false until Chenson sees the rendered card.",
+    "approved":  false,
+    "big":  true,
+    "platforms":  [
+                      "facebook"
+                  ],
+    "template":  "teaching-answer-summary",
+    "summary_by":  "titan",
+    "skin":  "plain",
+    "natural":  true,
+    "bg":  "DIO3",
+    "eyebrow":  "Home Energy Bills",
+    "headline":  "What Uses The Most\nEnergy In A Home?",
+    "titan_answer":  "Heating typically uses more energy, and costs more, than anything else in a home.",
+    "source":  "U.S. Department of Energy, Home Upgrades · updated Jun 8, 2026 · read Nov 28, 2026",
+    "disclaimer":  "General statement about homes, not about any one bill. Your own bill is a question for your utility company.",
+    "titan_pose":  "titan-alt",
+    "echo_pose":  "echo-notepad",
+    "hashtag":  "#RealEstateExplained"
+}
