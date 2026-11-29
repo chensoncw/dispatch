@@ -1,0 +1,21 @@
+{
+    "_":  "APPROVED WORDS (Chenson, 2026-11-28), CUT TO A SHORT SUMMARY by Social on 2026-11-29 because Chenson said cards are a summary, not the full script, and told Social to write it (not Titan and Echo). Every word comes from the approved script line. Full-text version: content\\_ARCHIVE-full-text-2026-11-29. approved is false until Chenson sees the rendered card.",
+    "approved":  false,
+    "big":  true,
+    "platforms":  [
+                      "facebook"
+                  ],
+    "template":  "teaching-answer-summary",
+    "summary_by":  "titan",
+    "skin":  "plain",
+    "natural":  true,
+    "bg":  "DIO4",
+    "eyebrow":  "Fake Listings",
+    "headline":  "Is That Listing\nEven Real?",
+    "titan_answer":  "Someone can copy a real listing and repost it with their own contact info. The house is real, but the listing isn\u0027t.",
+    "source":  "FTC, Rental Listing Scams · updated June 2026 · read Nov 28, 2026",
+    "disclaimer":  "General information about rental listing scams. It says nothing about any one listing.",
+    "titan_pose":  "titan-alt",
+    "echo_pose":  "echo-notepad",
+    "hashtag":  "#RealEstateExplained"
+}
