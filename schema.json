@@ -138,6 +138,7 @@
   ],
 
   "templates": {
+    "drill-rate": { "slot": "market", "eyebrow": "MARKET", "skin": "plain", "_note": "Added 2026-11-29: Mr. Drill alone with two figures (Monday weekly rate).", "fields": { "headline": { "max": 52, "lines": 2, "required": true }, "stat_a": { "label": 14, "value": 9, "required": true }, "stat_b": { "label": 14, "value": 9, "required": true }, "drill_line": { "max": 190, "required": true }, "source": { "max": 112, "required": true }, "disclaimer": { "max": 210, "required": true }, "hashtag": { "fixed": "#MarketUpdate" } } },
 
     "market-two-figures": {
       "slot": "market", "eyebrow": "MARKET", "skin": "plain",
