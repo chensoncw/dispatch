@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Never Plant Alone</title>
-<meta name="claude:search" content="An animated short about the Three Sisters farming method. A warm, illustrated canvas animation showing a farmer planting corn, beans, and squash together in the traditional companion planting technique used by Native American farmers for centuries.">
+<meta name="claude:search" content="An animated short about the Three Sisters farming method. A warm, illustrated canvas animation in a storybook style showing a farmer planting corn, beans, and squash together. Dense lush field, thick outlines, earthy colors.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a1a; display: flex; align-items: center; justify-content: center; }
   canvas { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
-  #controls { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 12px; }
-  button { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 8px 20px; font: 14px/1 sans-serif; cursor: pointer; backdrop-filter: blur(8px); }
-  button:hover { background: rgba(255,255,255,0.25); }
+  #controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 10px; }
+  button { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 20px; padding: 7px 18px; font: 13px/1 sans-serif; cursor: pointer; backdrop-filter: blur(8px); }
+  button:hover { background: rgba(255,255,255,0.22); }
 </style>
 </head>
 <body>
@@ -23,736 +23,695 @@
 <script>
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-
 const W = 540, H = 960;
-canvas.width = W;
-canvas.height = H;
+canvas.width = W; canvas.height = H;
 
-// --- Color palette ---
-const SKY_TOP = '#87CEEB';
-const SKY_BOT = '#B8E6F0';
-const GROUND = '#8B6914';
-const GROUND_LIGHT = '#A67B28';
-const DIRT = '#6B4F1A';
-const CORN_GREEN = '#3D8B37';
-const CORN_DARK = '#2D6B27';
-const LEAF_GREEN = '#4CAF50';
-const BEAN_GREEN = '#2E7D32';
-const SQUASH_LEAF = '#388E3C';
-const SQUASH_ORANGE = '#E67E22';
-const SKIN = '#8D5524';
-const SHIRT = '#C0392B';
-const PANTS = '#5D4037';
-const HAIR = '#2C1810';
-const SUN_COLOR = '#FDB813';
-const CLOUD = 'rgba(255,255,255,0.8)';
+const OL = 2; // outline width
 
-// --- Easing ---
-function easeInOut(t) { return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
-function easeOut(t) { return 1 - (1-t)*(1-t); }
-function lerp(a,b,t) { return a + (b-a) * Math.max(0, Math.min(1, t)); }
+function easeInOut(t) { return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; }
+function easeOut(t) { return 1-(1-t)*(1-t); }
+function lerp(a,b,t) { return a+(b-a)*Math.max(0,Math.min(1,t)); }
 
-// --- State ---
-let frame = 0;
-let playing = false;
-let totalFrames = 60 * 55; // ~55 seconds at 60fps
-let startTime = 0;
+// Clouds
 let clouds = [];
-for (let i = 0; i < 5; i++) {
-  clouds.push({ x: Math.random() * W * 1.5 - W*0.25, y: 40 + Math.random() * 100, w: 80 + Math.random() * 60, speed: 0.15 + Math.random() * 0.2 });
+for(let i=0;i<4;i++) clouds.push({x:Math.random()*W*1.4-W*.2, y:30+Math.random()*60, w:60+Math.random()*50, sp:.12+Math.random()*.15});
+
+// --- DRAWING ---
+
+function outlined(fn, fill, stroke) {
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke || '#2a1f14';
+  ctx.lineWidth = OL;
+  ctx.lineJoin = 'round';
+  fn();
+  ctx.fill();
+  ctx.stroke();
 }
 
-// --- Drawing helpers ---
-function drawSky(sunY) {
-  const grad = ctx.createLinearGradient(0, 0, 0, H * 0.55);
-  grad.addColorStop(0, SKY_TOP);
-  grad.addColorStop(1, SKY_BOT);
+function drawSkyBg(warmth) {
+  const grad = ctx.createLinearGradient(0,0,0,H*.45);
+  const r = Math.floor(lerp(160,180,warmth));
+  const g = Math.floor(lerp(210,210,warmth));
+  const b = Math.floor(lerp(160,140,warmth));
+  grad.addColorStop(0, `rgb(${r-20},${g-10},${b-30})`);
+  grad.addColorStop(1, `rgb(${r+20},${g+20},${b+10})`);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H * 0.55);
-
-  // Sun
-  ctx.fillStyle = SUN_COLOR;
-  ctx.globalAlpha = 0.9;
-  ctx.beginPath();
-  ctx.arc(W - 90, sunY, 45, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 0.3;
-  ctx.beginPath();
-  ctx.arc(W - 90, sunY, 60, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.fillRect(0,0,W,H*.5);
 }
 
-function drawCloud(x, y, w) {
-  ctx.fillStyle = CLOUD;
+function drawCloud(x,y,w) {
+  ctx.fillStyle = 'rgba(230,235,220,0.6)';
   ctx.beginPath();
-  ctx.ellipse(x, y, w * 0.5, w * 0.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(x,y,w*.5,w*.18,0,0,Math.PI*2);
   ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(x - w*0.2, y - w*0.08, w*0.25, w*0.18, 0, 0, Math.PI * 2);
+  ctx.ellipse(x-w*.18,y-w*.07,w*.22,w*.15,0,0,Math.PI*2);
   ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(x + w*0.15, y - w*0.1, w*0.3, w*0.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(x+w*.14,y-w*.09,w*.26,w*.17,0,0,Math.PI*2);
   ctx.fill();
 }
 
-function drawGround(hilliness) {
-  const groundY = H * 0.52;
-  ctx.fillStyle = GROUND;
-  ctx.beginPath();
-  ctx.moveTo(0, groundY);
-  for (let x = 0; x <= W; x += 5) {
-    const hill = Math.sin(x * 0.008) * 15 * hilliness + Math.sin(x * 0.02) * 5 * hilliness;
-    ctx.lineTo(x, groundY + hill);
+function drawTreeTrunk(x, baseY, height, trunkW) {
+  // Thick rounded tree trunks like in the original
+  outlined(() => {
+    ctx.beginPath();
+    ctx.moveTo(x - trunkW, baseY);
+    ctx.lineTo(x - trunkW*.8, baseY - height);
+    ctx.quadraticCurveTo(x, baseY - height - trunkW, x + trunkW*.8, baseY - height);
+    ctx.lineTo(x + trunkW, baseY);
+    ctx.closePath();
+  }, '#6B4226', '#3d2816');
+  // Bark lines
+  ctx.strokeStyle = '#5a3620';
+  ctx.lineWidth = 1;
+  for(let i=1;i<4;i++) {
+    const ly = baseY - height * i/4;
+    ctx.beginPath();
+    ctx.moveTo(x - trunkW*.5, ly);
+    ctx.quadraticCurveTo(x, ly - 3, x + trunkW*.4, ly + 2);
+    ctx.stroke();
   }
-  ctx.lineTo(W, H);
-  ctx.lineTo(0, H);
+}
+
+function drawTreeCanopy(x, y, r) {
+  outlined(() => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI*2);
+  }, '#4a7a3a', '#2d4f24');
+  outlined(() => {
+    ctx.beginPath();
+    ctx.arc(x - r*.4, y - r*.3, r*.6, 0, Math.PI*2);
+  }, '#5a8a4a', '#2d4f24');
+  outlined(() => {
+    ctx.beginPath();
+    ctx.arc(x + r*.35, y - r*.2, r*.55, 0, Math.PI*2);
+  }, '#4e8040', '#2d4f24');
+}
+
+function drawBackground() {
+  // Distant tree line
+  const treeBaseY = H * .44;
+  // Large background trees (thick trunks with round canopy)
+  const trees = [
+    {x: 40, h: 120, tw: 14, cr: 35},
+    {x: 100, h: 100, tw: 12, cr: 30},
+    {x: 160, h: 130, tw: 16, cr: 38},
+    {x: 240, h: 110, tw: 13, cr: 32},
+    {x: 310, h: 140, tw: 15, cr: 36},
+    {x: 380, h: 105, tw: 12, cr: 30},
+    {x: 440, h: 125, tw: 14, cr: 34},
+    {x: 510, h: 115, tw: 13, cr: 32},
+  ];
+  // Draw canopies first (back layer)
+  for(const t of trees) {
+    drawTreeCanopy(t.x, treeBaseY - t.h - t.cr*.5, t.cr);
+  }
+  // Then trunks in front
+  for(const t of trees) {
+    drawTreeTrunk(t.x, treeBaseY, t.h, t.tw);
+  }
+}
+
+function drawGroundLayers() {
+  const gy = H * .48;
+  // Main ground
+  outlined(() => {
+    ctx.beginPath();
+    ctx.moveTo(-5, gy);
+    for(let x=0;x<=W+5;x+=3) {
+      ctx.lineTo(x, gy + Math.sin(x*.012)*8 + Math.sin(x*.03)*3);
+    }
+    ctx.lineTo(W+5, H+5);
+    ctx.lineTo(-5, H+5);
+    ctx.closePath();
+  }, '#8B6B3D', '#5a4428');
+
+  // Lighter soil layer
+  ctx.fillStyle = '#9E7B4A';
+  ctx.beginPath();
+  ctx.moveTo(-5, gy);
+  for(let x=0;x<=W+5;x+=3) {
+    ctx.lineTo(x, gy + Math.sin(x*.012)*8 + Math.sin(x*.03)*3);
+  }
+  for(let x=W+5;x>=0;x-=3) {
+    ctx.lineTo(x, gy + Math.sin(x*.012)*8 + Math.sin(x*.03)*3 + 15);
+  }
   ctx.closePath();
   ctx.fill();
 
-  // Lighter top layer
-  ctx.fillStyle = GROUND_LIGHT;
+  // Path at bottom
+  ctx.fillStyle = '#a08860';
   ctx.beginPath();
-  ctx.moveTo(0, groundY);
-  for (let x = 0; x <= W; x += 5) {
-    const hill = Math.sin(x * 0.008) * 15 * hilliness + Math.sin(x * 0.02) * 5 * hilliness;
-    ctx.lineTo(x, groundY + hill);
-  }
-  for (let x = W; x >= 0; x -= 5) {
-    const hill = Math.sin(x * 0.008) * 15 * hilliness + Math.sin(x * 0.02) * 5 * hilliness;
-    ctx.lineTo(x, groundY + hill + 20);
-  }
+  ctx.moveTo(-5, H - 60);
+  ctx.quadraticCurveTo(W/2, H - 80, W+5, H - 55);
+  ctx.lineTo(W+5, H+5);
+  ctx.lineTo(-5, H+5);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = '#7a6845';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Pebbles on path
+  ctx.fillStyle = '#c0a878';
+  for(let i=0;i<20;i++) {
+    const px = 30 + i * 26 + Math.sin(i*3)*8;
+    const py = H - 40 + Math.sin(i*2.5)*10;
+    ctx.beginPath();
+    ctx.ellipse(px, py, 4+Math.sin(i)*2, 3, i*.3, 0, Math.PI*2);
+    ctx.fill();
+  }
 }
 
 function drawMound(cx, cy, w, h) {
-  ctx.fillStyle = DIRT;
+  outlined(() => {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy+2, w, h, 0, Math.PI, 0);
+  }, '#7B5A2E', '#4a3518');
+  ctx.fillStyle = '#8B6A3E';
   ctx.beginPath();
-  ctx.ellipse(cx, cy, w, h, 0, Math.PI, 0);
-  ctx.fill();
-  // Lighter top
-  ctx.fillStyle = '#7B5F2A';
-  ctx.beginPath();
-  ctx.ellipse(cx, cy - h * 0.1, w * 0.85, h * 0.7, 0, Math.PI, 0);
-  ctx.fill();
-}
-
-function drawSeed(x, y, size) {
-  ctx.fillStyle = '#DAA520';
-  ctx.beginPath();
-  ctx.ellipse(x, y, size, size * 0.6, Math.PI * 0.2, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy, w*.85, h*.65, 0, Math.PI, 0);
   ctx.fill();
 }
 
-function drawCornStalk(x, baseY, height, leafSize) {
-  if (height <= 0) return;
+function drawCornStalk(x, baseY, height, leafSz, seed) {
+  if(height <= 0) return;
+  // Dark stalk with outline
+  ctx.strokeStyle = '#2a1f14';
+  ctx.lineWidth = OL;
+  ctx.fillStyle = '#5a7a3a';
+
   // Stalk
-  ctx.strokeStyle = CORN_DARK;
-  ctx.lineWidth = 3 + height * 0.02;
-  ctx.beginPath();
-  ctx.moveTo(x, baseY);
-  ctx.lineTo(x, baseY - height);
-  ctx.stroke();
+  const sw = 3 + height * .015;
+  outlined(() => {
+    ctx.beginPath();
+    ctx.rect(x - sw/2, baseY - height, sw, height);
+  }, '#5a7a3a', '#2a1f14');
 
-  // Leaves
-  if (height > 20) {
-    const numLeaves = Math.min(6, Math.floor(height / 25));
-    for (let i = 0; i < numLeaves; i++) {
-      const ly = baseY - height * 0.3 - i * (height * 0.1);
-      const side = i % 2 === 0 ? 1 : -1;
-      const lLen = leafSize * (20 + height * 0.15);
-      ctx.fillStyle = i % 2 === 0 ? CORN_GREEN : LEAF_GREEN;
-      ctx.beginPath();
-      ctx.moveTo(x, ly);
-      ctx.quadraticCurveTo(x + side * lLen * 0.6, ly - 10, x + side * lLen, ly + 8);
-      ctx.quadraticCurveTo(x + side * lLen * 0.4, ly + 2, x, ly);
-      ctx.fill();
+  // Nodes on stalk
+  for(let i=1; i<Math.floor(height/30); i++) {
+    const ny = baseY - i * 30;
+    ctx.fillStyle = '#4a6a2a';
+    ctx.beginPath();
+    ctx.ellipse(x, ny, sw*.8, 2, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Leaves - large, droopy, pointed
+  if(height > 15) {
+    const nl = Math.min(8, Math.floor(height/18));
+    for(let i=0;i<nl;i++) {
+      const ly = baseY - height*.25 - i*(height*.08);
+      const side = i%2===0 ? 1 : -1;
+      const lLen = leafSz * (15 + height*.12);
+      const droop = 12 + i * 2;
+      const col = i%3===0 ? '#4a8a3a' : (i%3===1 ? '#5a9a4a' : '#3d7a2d');
+      outlined(() => {
+        ctx.beginPath();
+        ctx.moveTo(x, ly);
+        ctx.bezierCurveTo(x+side*lLen*.4, ly-5, x+side*lLen*.7, ly+droop*.3, x+side*lLen, ly+droop);
+        ctx.bezierCurveTo(x+side*lLen*.6, ly+droop*.6, x+side*lLen*.2, ly+3, x, ly);
+      }, col, '#2a4a1a');
     }
   }
 
-  // Ear of corn (when tall enough)
-  if (height > 100) {
-    const earY = baseY - height * 0.55;
-    ctx.fillStyle = '#F4D03F';
-    ctx.beginPath();
-    ctx.ellipse(x + 8, earY, 5, 12, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    // Husk
-    ctx.fillStyle = CORN_GREEN;
-    ctx.beginPath();
-    ctx.moveTo(x + 3, earY - 12);
-    ctx.quadraticCurveTo(x + 15, earY, x + 3, earY + 12);
-    ctx.fill();
+  // Ear of corn
+  if(height > 90) {
+    const earY = baseY - height*.5;
+    outlined(() => {
+      ctx.beginPath();
+      ctx.ellipse(x+9, earY, 5, 13, .2, 0, Math.PI*2);
+    }, '#e6c44a', '#8a7030');
+    // Husk leaves
+    outlined(() => {
+      ctx.beginPath();
+      ctx.moveTo(x+4, earY-14);
+      ctx.quadraticCurveTo(x+18, earY, x+4, earY+14);
+      ctx.quadraticCurveTo(x+6, earY, x+4, earY-14);
+    }, '#5a8a3a', '#2a4a1a');
   }
 
-  // Tassel at top
-  if (height > 80) {
-    ctx.strokeStyle = '#DAA520';
+  // Tassel
+  if(height > 70) {
+    ctx.strokeStyle = '#c4a040';
     ctx.lineWidth = 1.5;
-    for (let i = -2; i <= 2; i++) {
+    for(let i=-2;i<=2;i++) {
       ctx.beginPath();
-      ctx.moveTo(x, baseY - height);
-      ctx.quadraticCurveTo(x + i * 5, baseY - height - 12, x + i * 8, baseY - height - 18);
+      ctx.moveTo(x, baseY-height);
+      ctx.quadraticCurveTo(x+i*4, baseY-height-10, x+i*7, baseY-height-16);
       ctx.stroke();
     }
   }
 }
 
-function drawBeanVine(cornX, baseY, cornHeight, vineGrowth) {
-  if (vineGrowth <= 0 || cornHeight < 40) return;
-  const maxH = cornHeight * 0.85;
-  const vineH = maxH * vineGrowth;
-
-  ctx.strokeStyle = BEAN_GREEN;
+function drawBeanVine(cx, baseY, cornH, growth) {
+  if(growth<=0||cornH<30) return;
+  const vineH = cornH*.8*growth;
+  ctx.strokeStyle = '#2d6b22';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(cornX + 3, baseY);
-  const steps = Math.floor(vineGrowth * 12);
-  for (let i = 0; i <= steps; i++) {
-    const t = i / 12;
-    const vy = baseY - vineH * t;
-    const vx = cornX + 3 + Math.sin(t * Math.PI * 3) * 8;
-    if (i === 0) ctx.moveTo(vx, vy);
-    else ctx.lineTo(vx, vy);
+  for(let i=0;i<=Math.floor(growth*14);i++) {
+    const t=i/14;
+    const vy=baseY-vineH*t;
+    const vx=cx+2+Math.sin(t*Math.PI*3.5)*7;
+    if(i===0)ctx.moveTo(vx,vy);else ctx.lineTo(vx,vy);
   }
   ctx.stroke();
-
-  // Bean leaves
-  const leafCount = Math.floor(vineGrowth * 5);
-  for (let i = 0; i < leafCount; i++) {
-    const t = (i + 1) / 6;
-    const ly = baseY - vineH * t;
-    const lx = cornX + 3 + Math.sin(t * Math.PI * 3) * 8;
-    const side = i % 2 === 0 ? 1 : -1;
-    ctx.fillStyle = i % 2 === 0 ? BEAN_GREEN : '#43A047';
+  // Small leaves
+  const lc=Math.floor(growth*6);
+  for(let i=0;i<lc;i++) {
+    const t=(i+1)/7;
+    const ly=baseY-vineH*t;
+    const lx=cx+2+Math.sin(t*Math.PI*3.5)*7;
+    const s=i%2===0?1:-1;
+    ctx.fillStyle = i%2===0?'#3a8a2a':'#4a9a3a';
+    ctx.strokeStyle='#2a5a1a';
+    ctx.lineWidth=1;
     ctx.beginPath();
-    ctx.ellipse(lx + side * 8, ly - 2, 6, 4, side * 0.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.ellipse(lx+s*7,ly-1,5,3.5,s*.4,0,Math.PI*2);
+    ctx.fill();ctx.stroke();
   }
-
   // Bean pods
-  if (vineGrowth > 0.7) {
-    const podCount = Math.floor((vineGrowth - 0.7) * 10);
-    for (let i = 0; i < podCount; i++) {
-      const t = 0.3 + i * 0.15;
-      const py = baseY - vineH * t;
-      const px = cornX + Math.sin(t * Math.PI * 3) * 8;
-      ctx.fillStyle = '#66BB6A';
+  if(growth>.65) {
+    const pc=Math.floor((growth-.65)*8);
+    for(let i=0;i<pc;i++) {
+      const t=.25+i*.14;
+      const py=baseY-vineH*t;
+      const px=cx+Math.sin(t*Math.PI*3.5)*7;
+      ctx.fillStyle='#6aaa5a';
+      ctx.strokeStyle='#3a6a2a';
+      ctx.lineWidth=1;
       ctx.beginPath();
-      ctx.ellipse(px + 12, py + 5, 3, 10, 0.3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(px+10,py+4,2.5,9,.25,0,Math.PI*2);
+      ctx.fill();ctx.stroke();
     }
   }
 }
 
 function drawSquashPlant(cx, baseY, growth) {
-  if (growth <= 0) return;
-  // Sprawling vines
-  const spread = growth * 50;
-  ctx.strokeStyle = '#2E7D32';
-  ctx.lineWidth = 2.5;
-  for (let angle = -1; angle <= 1; angle += 0.5) {
+  if(growth<=0) return;
+  const spread = growth * 40;
+  // Vines
+  ctx.strokeStyle='#2d6b22';
+  ctx.lineWidth=2.5;
+  for(let a=-1;a<=1;a+=.5) {
     ctx.beginPath();
-    ctx.moveTo(cx, baseY);
-    ctx.quadraticCurveTo(cx + angle * spread * 0.5, baseY - 5, cx + angle * spread, baseY + 3);
+    ctx.moveTo(cx,baseY);
+    ctx.quadraticCurveTo(cx+a*spread*.5,baseY-4,cx+a*spread,baseY+2);
     ctx.stroke();
   }
-
-  // Broad leaves
-  if (growth > 0.2) {
-    const leafCount = Math.floor(growth * 6);
-    for (let i = 0; i < leafCount; i++) {
-      const angle = (i - leafCount/2) * 0.4;
-      const dist = 15 + i * spread / leafCount;
-      const lx = cx + Math.cos(angle + 0.5) * dist;
-      const ly = baseY - 3 + Math.sin(angle) * 5;
-      ctx.fillStyle = i % 2 === 0 ? SQUASH_LEAF : '#4CAF50';
+  // Large broad leaves
+  if(growth>.15) {
+    const lc=Math.floor(growth*7);
+    for(let i=0;i<lc;i++) {
+      const ang=(i-lc/2)*.35;
+      const dist=12+i*spread/lc;
+      const lx=cx+Math.cos(ang+.5)*dist;
+      const ly=baseY-2+Math.sin(ang)*4;
+      const sz=growth*12;
+      const col=i%2===0?'#3a8a3a':'#4a9a4a';
+      outlined(() => {
+        ctx.beginPath();
+        ctx.moveTo(lx,ly-sz);
+        ctx.bezierCurveTo(lx+sz*1.5,ly-sz*.6,lx+sz*1.6,ly+sz*.4,lx,ly+sz*.8);
+        ctx.bezierCurveTo(lx-sz*1.6,ly+sz*.4,lx-sz*1.5,ly-sz*.6,lx,ly-sz);
+      }, col, '#1a4a1a');
+      // Leaf vein
+      ctx.strokeStyle='#2a5a1a';
+      ctx.lineWidth=.8;
       ctx.beginPath();
-      // Broad, slightly pointed leaf
-      ctx.moveTo(lx, ly - 12 * growth);
-      ctx.bezierCurveTo(lx + 18*growth, ly - 8*growth, lx + 20*growth, ly + 5*growth, lx, ly + 10*growth);
-      ctx.bezierCurveTo(lx - 20*growth, ly + 5*growth, lx - 18*growth, ly - 8*growth, lx, ly - 12*growth);
-      ctx.fill();
-      // Vein
-      ctx.strokeStyle = '#1B5E20';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly - 10*growth);
-      ctx.lineTo(lx, ly + 8*growth);
+      ctx.moveTo(lx,ly-sz*.8);
+      ctx.lineTo(lx,ly+sz*.6);
       ctx.stroke();
     }
   }
-
   // Squash fruit
-  if (growth > 0.6) {
-    const fruitGrowth = (growth - 0.6) / 0.4;
-    const fx = cx + 25;
-    const fy = baseY + 2;
-    const fSize = 8 * fruitGrowth;
-    ctx.fillStyle = SQUASH_ORANGE;
-    ctx.beginPath();
-    ctx.ellipse(fx, fy, fSize, fSize * 0.7, 0.2, 0, Math.PI * 2);
-    ctx.fill();
+  if(growth>.55) {
+    const fg=(growth-.55)/.45;
+    const fx=cx+22, fy=baseY+1, fs=7*fg;
+    outlined(() => {
+      ctx.beginPath();
+      ctx.ellipse(fx,fy,fs,fs*.65,.15,0,Math.PI*2);
+    }, '#d4842a', '#8a5520');
     // Stem
-    ctx.strokeStyle = CORN_DARK;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle='#5a7a3a';
+    ctx.lineWidth=2;
     ctx.beginPath();
-    ctx.moveTo(fx - fSize * 0.3, fy - fSize * 0.6);
-    ctx.lineTo(fx - fSize * 0.5, fy - fSize);
+    ctx.moveTo(fx-fs*.3,fy-fs*.5);
+    ctx.lineTo(fx-fs*.5,fy-fs*.9);
     ctx.stroke();
+  }
+}
+
+function drawBasket(x, y) {
+  // Woven basket
+  outlined(() => {
+    ctx.beginPath();
+    ctx.moveTo(x-18,y-20);
+    ctx.lineTo(x-22,y);
+    ctx.quadraticCurveTo(x,y+5,x+22,y);
+    ctx.lineTo(x+18,y-20);
+    ctx.closePath();
+  }, '#b8863a', '#6a4a20');
+  // Weave lines
+  ctx.strokeStyle='#9a7030';
+  ctx.lineWidth=1;
+  for(let i=1;i<4;i++) {
+    const iy=y-20+i*5;
+    ctx.beginPath();
+    ctx.moveTo(x-18-i,iy);
+    ctx.lineTo(x+18+i,iy);
+    ctx.stroke();
+  }
+  // Corn in basket
+  for(let i=0;i<3;i++) {
+    ctx.fillStyle='#e6c44a';
+    ctx.strokeStyle='#8a7030';
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.ellipse(x-8+i*8,y-22,4,10,-.2+i*.15,0,Math.PI*2);
+    ctx.fill();ctx.stroke();
+    // Husk
+    ctx.fillStyle='#6a9a4a';
+    ctx.beginPath();
+    ctx.ellipse(x-8+i*8,y-30,3,5,0,0,Math.PI*2);
+    ctx.fill();
   }
 }
 
 function drawCharacter(x, y, action, animT) {
-  const bob = Math.sin(animT * 3) * 2;
-  const baseY = y + bob;
+  const bob = Math.sin(animT*3)*1.5;
+  const by = y + bob;
+  const scale = .85;
+
+  ctx.save();
+  ctx.translate(x, by);
+  ctx.scale(scale, scale);
 
   // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.fillStyle='rgba(0,0,0,.12)';
   ctx.beginPath();
-  ctx.ellipse(x, y + 25, 18, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0,28,16,4,0,0,Math.PI*2);
   ctx.fill();
 
   // Legs
-  ctx.fillStyle = PANTS;
-  const legSpread = action === 'walk' ? Math.sin(animT * 6) * 6 : 0;
-  ctx.fillRect(x - 8 + legSpread, baseY + 5, 7, 20);
-  ctx.fillRect(x + 1 - legSpread, baseY + 5, 7, 20);
+  const ls = action==='walk'?Math.sin(animT*6)*5:0;
+  outlined(()=>{ctx.beginPath();ctx.rect(-7+ls,8,6,18);}, PANTS, '#2a1f14');
+  outlined(()=>{ctx.beginPath();ctx.rect(1-ls,8,6,18);}, PANTS, '#2a1f14');
 
   // Boots
-  ctx.fillStyle = '#3E2723';
-  ctx.fillRect(x - 9 + legSpread, baseY + 22, 9, 5);
-  ctx.fillRect(x - legSpread, baseY + 22, 9, 5);
+  outlined(()=>{ctx.beginPath();ctx.roundRect(-8+ls,24,8,5,2);}, '#3E2723', '#2a1f14');
+  outlined(()=>{ctx.beginPath();ctx.roundRect(0-ls,24,8,5,2);}, '#3E2723', '#2a1f14');
 
   // Body
-  ctx.fillStyle = SHIRT;
-  ctx.beginPath();
-  ctx.roundRect(x - 12, baseY - 18, 24, 25, 5);
-  ctx.fill();
+  outlined(()=>{ctx.beginPath();ctx.roundRect(-11,-16,22,26,4);}, SHIRT, '#2a1f14');
 
   // Arms
-  const armAngle = action === 'plant' ? Math.sin(animT * 4) * 0.5 - 0.3 : 0;
-  ctx.fillStyle = SHIRT;
-  // Left arm
+  const aa = action==='plant'?Math.sin(animT*4)*.4-.2:0;
+  // Left
   ctx.save();
-  ctx.translate(x - 12, baseY - 12);
-  ctx.rotate(-0.3 + armAngle);
-  ctx.fillRect(-4, 0, 7, 18);
-  ctx.fillStyle = SKIN;
-  ctx.beginPath();
-  ctx.arc(0, 18, 4, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.translate(-11,-10);
+  ctx.rotate(-.25+aa);
+  outlined(()=>{ctx.beginPath();ctx.roundRect(-3,0,6,16,3);}, SHIRT, '#2a1f14');
+  outlined(()=>{ctx.beginPath();ctx.arc(0,16,3.5,0,Math.PI*2);}, SKIN, '#2a1f14');
   ctx.restore();
-  // Right arm
+  // Right
   ctx.save();
-  ctx.translate(x + 12, baseY - 12);
-  ctx.rotate(0.3 - armAngle);
-  ctx.fillStyle = SHIRT;
-  ctx.fillRect(-3, 0, 7, 18);
-  ctx.fillStyle = SKIN;
-  ctx.beginPath();
-  ctx.arc(3, 18, 4, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.translate(11,-10);
+  ctx.rotate(.25-aa);
+  outlined(()=>{ctx.beginPath();ctx.roundRect(-3,0,6,16,3);}, SHIRT, '#2a1f14');
+  outlined(()=>{ctx.beginPath();ctx.arc(0,16,3.5,0,Math.PI*2);}, SKIN, '#2a1f14');
   ctx.restore();
 
   // Head
-  ctx.fillStyle = SKIN;
-  ctx.beginPath();
-  ctx.arc(x, baseY - 28, 14, 0, Math.PI * 2);
-  ctx.fill();
+  outlined(()=>{ctx.beginPath();ctx.arc(0,-26,12,0,Math.PI*2);}, SKIN, '#2a1f14');
 
-  // Hair
-  ctx.fillStyle = HAIR;
-  ctx.beginPath();
-  ctx.arc(x, baseY - 32, 14, Math.PI, 0);
-  ctx.fill();
+  // Hair / cap
+  outlined(()=>{
+    ctx.beginPath();
+    ctx.arc(0,-30,12,Math.PI,0);
+    ctx.closePath();
+  }, HAIR, '#2a1f14');
 
-  // Hat (straw hat)
-  ctx.fillStyle = '#DEB887';
-  ctx.beginPath();
-  ctx.ellipse(x, baseY - 38, 20, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(x - 10, baseY - 48, 20, 12);
-  ctx.beginPath();
-  ctx.arc(x, baseY - 48, 10, Math.PI, 0);
-  ctx.fill();
-  // Hat band
-  ctx.fillStyle = SHIRT;
-  ctx.fillRect(x - 10, baseY - 40, 20, 3);
-
-  // Face
-  ctx.fillStyle = '#1a1a1a';
   // Eyes
+  ctx.fillStyle='#1a1a1a';
   ctx.beginPath();
-  ctx.arc(x - 5, baseY - 29, 2, 0, Math.PI * 2);
-  ctx.arc(x + 5, baseY - 29, 2, 0, Math.PI * 2);
+  ctx.arc(-4,-27,1.8,0,Math.PI*2);
+  ctx.arc(4,-27,1.8,0,Math.PI*2);
   ctx.fill();
-  // Smile
-  ctx.strokeStyle = '#1a1a1a';
-  ctx.lineWidth = 1.5;
+  // White glints
+  ctx.fillStyle='#fff';
   ctx.beginPath();
-  ctx.arc(x, baseY - 24, 5, 0.1, Math.PI - 0.1);
+  ctx.arc(-3.5,-27.5,.6,0,Math.PI*2);
+  ctx.arc(4.5,-27.5,.6,0,Math.PI*2);
+  ctx.fill();
+  // Mouth
+  ctx.strokeStyle='#2a1f14';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.arc(0,-22,4,.1,Math.PI-.1);
   ctx.stroke();
-}
 
-function drawText(text, x, y, size, color, alpha) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  ctx.font = `bold ${size}px 'Segoe UI', system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(text, x + 2, y + 2);
-  ctx.fillStyle = color || '#fff';
-  ctx.fillText(text, x, y);
   ctx.restore();
 }
 
-function drawSubtitle(text, alpha) {
-  if (alpha <= 0) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.beginPath();
-  ctx.roundRect(W * 0.08, H - 140, W * 0.84, 50, 10);
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.font = '18px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(text, W/2, H - 110);
-  ctx.restore();
-}
+const SKIN = '#8D5524';
+const SHIRT = '#3366AA';
+const PANTS = '#5D4037';
+const HAIR = '#2C1810';
 
-function drawMountains() {
-  ctx.fillStyle = '#5B8C5A';
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.55);
-  ctx.lineTo(60, H * 0.42);
-  ctx.lineTo(140, H * 0.48);
-  ctx.lineTo(220, H * 0.38);
-  ctx.lineTo(300, H * 0.45);
-  ctx.lineTo(380, H * 0.4);
-  ctx.lineTo(460, H * 0.44);
-  ctx.lineTo(W, H * 0.5);
-  ctx.lineTo(W, H * 0.55);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#4A7A49';
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.52);
-  ctx.lineTo(100, H * 0.46);
-  ctx.lineTo(180, H * 0.5);
-  ctx.lineTo(280, H * 0.44);
-  ctx.lineTo(400, H * 0.48);
-  ctx.lineTo(W, H * 0.52);
-  ctx.lineTo(W, H * 0.56);
-  ctx.lineTo(0, H * 0.56);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawTrees(x, baseY, count) {
-  for (let i = 0; i < count; i++) {
-    const tx = x + i * 35 + Math.sin(i * 2.5) * 10;
-    const ty = baseY;
-    // Trunk
-    ctx.fillStyle = '#5D4037';
-    ctx.fillRect(tx - 3, ty - 30, 6, 30);
-    // Foliage
-    ctx.fillStyle = '#2E7D32';
-    ctx.beginPath();
-    ctx.moveTo(tx, ty - 55);
-    ctx.lineTo(tx - 18, ty - 20);
-    ctx.lineTo(tx + 18, ty - 20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#388E3C';
-    ctx.beginPath();
-    ctx.moveTo(tx, ty - 65);
-    ctx.lineTo(tx - 14, ty - 35);
-    ctx.lineTo(tx + 14, ty - 35);
-    ctx.closePath();
-    ctx.fill();
+// Plant positions - DENSE, like the original
+const plantRows = [];
+for(let row=0;row<6;row++) {
+  const ry = H*.52 + row*42;
+  const count = 4 + (row%2);
+  for(let col=0;col<count;col++) {
+    const rx = 60 + col*(W-120)/(count-1) + (row%2)*30 + Math.sin(row*col)*10;
+    plantRows.push({x:rx, y:ry, row, col});
   }
 }
 
-// --- Scene timeline ---
-// All times in seconds
+function drawText(text,x,y,size,color,alpha) {
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.font=`bold ${size}px 'Segoe UI',system-ui,sans-serif`;
+  ctx.textAlign='center';
+  ctx.strokeStyle='#2a1f14';
+  ctx.lineWidth=4;
+  ctx.strokeText(text,x,y);
+  ctx.fillStyle=color||'#fff';
+  ctx.fillText(text,x,y);
+  ctx.restore();
+}
+
+function drawSubtitle(text,alpha) {
+  if(alpha<=0)return;
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle='rgba(30,20,10,.55)';
+  ctx.beginPath();
+  ctx.roundRect(W*.06,H-130,W*.88,46,8);
+  ctx.fill();
+  ctx.fillStyle='#f0e8d8';
+  ctx.font='17px "Segoe UI",system-ui,sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(text,W/2,H-102);
+  ctx.restore();
+}
+
+// --- SCENES ---
 const scenes = [
-  { start: 0,  end: 4,  name: 'title' },
-  { start: 4,  end: 8,  name: 'empty_field' },
-  { start: 8,  end: 13, name: 'plant_corn' },
-  { start: 13, end: 20, name: 'corn_grows' },
-  { start: 20, end: 25, name: 'plant_beans' },
-  { start: 25, end: 32, name: 'beans_climb' },
-  { start: 32, end: 37, name: 'plant_squash' },
-  { start: 37, end: 44, name: 'squash_spreads' },
-  { start: 44, end: 50, name: 'full_field' },
-  { start: 50, end: 55, name: 'end_card' },
+  {start:0,end:4,name:'title'},
+  {start:4,end:8,name:'empty_field'},
+  {start:8,end:13,name:'plant_corn'},
+  {start:13,end:21,name:'corn_grows'},
+  {start:21,end:26,name:'plant_beans'},
+  {start:26,end:33,name:'beans_climb'},
+  {start:33,end:38,name:'plant_squash'},
+  {start:38,end:45,name:'squash_spreads'},
+  {start:45,end:51,name:'full_field'},
+  {start:51,end:56,name:'end_card'},
 ];
 
 function getScene(t) {
-  for (const s of scenes) {
-    if (t >= s.start && t < s.end) {
-      return { ...s, progress: (t - s.start) / (s.end - s.start) };
-    }
-  }
-  return { name: 'end_card', progress: 1, start: 50, end: 55 };
+  for(const s of scenes) if(t>=s.start&&t<s.end) return {...s,progress:(t-s.start)/(s.end-s.start)};
+  return {name:'end_card',progress:1,start:51,end:56};
 }
 
-// Mound positions
-const mounds = [
-  { x: 160, y: H * 0.62 },
-  { x: 290, y: H * 0.60 },
-  { x: 410, y: H * 0.63 },
-  { x: 220, y: H * 0.72 },
-  { x: 350, y: H * 0.71 },
-  { x: 130, y: H * 0.78 },
-  { x: 450, y: H * 0.76 },
-];
-
 function render(t) {
-  ctx.clearRect(0, 0, W, H);
-
+  ctx.clearRect(0,0,W,H);
   const scene = getScene(t);
   const p = scene.progress;
 
-  // ---- TITLE CARD ----
-  if (scene.name === 'title') {
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#2C3E50');
-    grad.addColorStop(0.5, '#3D6B4F');
-    grad.addColorStop(1, '#1a1a1a');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+  // ---- TITLE ----
+  if(scene.name==='title') {
+    const grad=ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'#2a3a28');
+    grad.addColorStop(.5,'#3d5a3a');
+    grad.addColorStop(1,'#1a2a18');
+    ctx.fillStyle=grad;
+    ctx.fillRect(0,0,W,H);
 
-    // Seed illustration
-    const seedAlpha = easeOut(Math.min(1, p * 2));
-    ctx.save();
-    ctx.globalAlpha = seedAlpha;
-    ctx.fillStyle = '#DAA520';
-    for (let i = 0; i < 3; i++) {
+    // Seeds
+    const sa=easeOut(Math.min(1,p*2.5));
+    ctx.save();ctx.globalAlpha=sa;
+    ctx.fillStyle='#daa520';ctx.strokeStyle='#8a6a10';ctx.lineWidth=1.5;
+    for(let i=0;i<3;i++) {
       ctx.beginPath();
-      ctx.ellipse(W/2 - 30 + i * 30, H * 0.42, 10, 6, 0.3 + i * 0.2, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(W/2-25+i*25,H*.43,8,5,.3+i*.2,0,Math.PI*2);
+      ctx.fill();ctx.stroke();
     }
     ctx.restore();
 
-    const titleAlpha = easeOut(Math.max(0, (p - 0.1) * 1.5));
-    drawText('Never Plant', W/2, H * 0.33, 42, '#E8D5B7', titleAlpha);
-    drawText('Alone', W/2, H * 0.38, 42, '#E8D5B7', titleAlpha);
+    const ta=easeOut(Math.max(0,(p-.08)*1.4));
+    drawText('Never Plant',W/2,H*.34,40,'#e8d5b7',ta);
+    drawText('Alone',W/2,H*.40,40,'#e8d5b7',ta);
 
-    const subAlpha = easeOut(Math.max(0, (p - 0.4) * 2));
-    drawText('a story of companion planting', W/2, H * 0.52, 18, '#A0BFA0', subAlpha);
+    const sa2=easeOut(Math.max(0,(p-.35)*2));
+    drawText('a story of companion planting',W/2,H*.52,16,'#a0bfa0',sa2);
 
-    // Fade out
-    if (p > 0.75) {
-      ctx.fillStyle = `rgba(0,0,0,${(p - 0.75) * 4})`;
-      ctx.fillRect(0, 0, W, H);
-    }
+    if(p>.75){ctx.fillStyle=`rgba(0,0,0,${(p-.75)*4})`;ctx.fillRect(0,0,W,H);}
     return;
   }
 
-  // ---- Shared background for all field scenes ----
-  const sunBaseY = 80;
-  let sunY = sunBaseY;
-  if (t > 44) sunY = lerp(80, 160, (t - 44) / 6);
+  // ---- FIELD SCENES ----
+  drawSkyBg(t>45?.3:0);
+  for(const c of clouds){c.x+=c.sp;if(c.x>W+80)c.x=-100;drawCloud(c.x,c.y,c.w);}
+  drawBackground();
+  drawGroundLayers();
 
-  drawSky(sunY);
+  // Growth values
+  const cornG = t>=13 ? easeOut(Math.min(1,(t-13)/8)) : 0;
+  const cornH = cornG * 160;
+  const beanG = t>=26 ? easeOut(Math.min(1,(t-26)/7)) : 0;
+  const squashG = t>=38 ? easeOut(Math.min(1,(t-38)/7)) : 0;
 
-  // Clouds
-  for (const c of clouds) {
-    c.x += c.speed;
-    if (c.x > W + 100) c.x = -120;
-    drawCloud(c.x, c.y, c.w);
+  // Mounds
+  const moundApp = t>=8 ? Math.min(1,(t-8)/3) : 0;
+  for(let i=0;i<plantRows.length;i++) {
+    const pl=plantRows[i];
+    const ma=Math.min(1,Math.max(0,moundApp*plantRows.length*.4-i*.3));
+    if(ma>0){ctx.globalAlpha=ma;drawMound(pl.x,pl.y,28,10);ctx.globalAlpha=1;}
   }
 
-  drawMountains();
-  drawTrees(20, H * 0.52, 4);
-  drawTrees(380, H * 0.51, 3);
-  drawGround(1);
-
-  // --- Progressive scene elements ---
-
-  // Mounds appear from plant_corn onwards
-  const moundAppear = t >= 8 ? Math.min(1, (t - 8) / 3) : 0;
-  for (let i = 0; i < mounds.length; i++) {
-    const m = mounds[i];
-    const mAlpha = Math.min(1, Math.max(0, moundAppear * mounds.length - i) );
-    if (mAlpha > 0) {
-      ctx.globalAlpha = mAlpha;
-      drawMound(m.x, m.y, 35, 12);
-      ctx.globalAlpha = 1;
+  // Seeds
+  if(t>=9&&t<15) {
+    const sv=Math.min(1,(t-9)/2)*(t<14?1:Math.max(0,1-(t-14)));
+    ctx.globalAlpha=sv;
+    for(const pl of plantRows){
+      ctx.fillStyle='#daa520';
+      ctx.beginPath();ctx.arc(pl.x-3,pl.y-6,2,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(pl.x+2,pl.y-4,1.5,0,Math.PI*2);ctx.fill();
     }
+    ctx.globalAlpha=1;
   }
 
-  // Seeds visible during planting
-  if (t >= 9 && t < 14) {
-    const seedVis = Math.min(1, (t - 9) / 2);
-    ctx.globalAlpha = seedVis * (t < 13 ? 1 : Math.max(0, 1 - (t-13)));
-    for (const m of mounds) {
-      drawSeed(m.x - 5, m.y - 8, 3);
-      drawSeed(m.x + 3, m.y - 6, 2.5);
-      drawSeed(m.x, m.y - 10, 2);
+  // Draw plants sorted by Y
+  const sorted=[...plantRows].sort((a,b)=>a.y-b.y);
+  for(const pl of sorted) {
+    if(squashG>0) drawSquashPlant(pl.x-15, pl.y+3, squashG);
+    if(cornG>0) {
+      const h1=cornH*(.8+Math.sin(pl.x*.1)*.2);
+      const h2=cornH*(.85+Math.cos(pl.x*.15)*.15);
+      drawCornStalk(pl.x-8, pl.y-8, h1, cornG);
+      drawCornStalk(pl.x+6, pl.y-8, h2, cornG);
+      if(pl.col%2===0) drawCornStalk(pl.x-1, pl.y-6, h1*.9, cornG);
     }
-    ctx.globalAlpha = 1;
+    if(beanG>0) drawBeanVine(pl.x-8, pl.y-8, cornH*.8, beanG);
   }
 
-  // Corn growth (starts at 13s, full at 20s)
-  const cornGrowth = t >= 13 ? easeOut(Math.min(1, (t - 13) / 7)) : 0;
-  const cornHeight = cornGrowth * 140;
-
-  // Bean growth (starts at 25s, full at 32s)
-  const beanGrowth = t >= 25 ? easeOut(Math.min(1, (t - 25) / 7)) : 0;
-
-  // Squash growth (starts at 37s, full at 44s)
-  const squashGrowth = t >= 37 ? easeOut(Math.min(1, (t - 37) / 7)) : 0;
-
-  // Draw plants back to front (by y position)
-  const sortedMounds = [...mounds].sort((a, b) => a.y - b.y);
-  for (const m of sortedMounds) {
-    if (squashGrowth > 0) drawSquashPlant(m.x - 20, m.y + 5, squashGrowth);
-    if (cornGrowth > 0) {
-      drawCornStalk(m.x - 10, m.y - 10, cornHeight * (0.8 + Math.sin(m.x)*0.2), cornGrowth);
-      drawCornStalk(m.x + 8, m.y - 10, cornHeight * (0.9 + Math.cos(m.x)*0.1), cornGrowth);
-    }
-    if (beanGrowth > 0) {
-      drawBeanVine(m.x - 10, m.y - 10, cornHeight * 0.85, beanGrowth);
-    }
+  // Basket (visible in full field)
+  if(t>=45) {
+    const ba=easeOut(Math.min(1,(t-45)/2));
+    ctx.globalAlpha=ba;
+    drawBasket(W-60, H-90);
+    ctx.globalAlpha=1;
   }
 
-  // ---- Character ----
-  let charX, charY, charAction;
-
-  if (scene.name === 'empty_field') {
-    charX = lerp(-30, W/2, easeInOut(p));
-    charY = H * 0.57;
-    charAction = 'walk';
-  } else if (scene.name === 'plant_corn') {
-    const moundIdx = Math.min(Math.floor(p * mounds.length), mounds.length - 1);
-    charX = lerp(mounds[Math.max(0,moundIdx-1)].x, mounds[moundIdx].x, (p * mounds.length) % 1);
-    charY = mounds[moundIdx].y - 35;
-    charAction = 'plant';
-  } else if (scene.name === 'corn_grows') {
-    charX = 350;
-    charY = H * 0.56;
-    charAction = 'idle';
-  } else if (scene.name === 'plant_beans') {
-    const moundIdx = Math.min(Math.floor(p * 3), 2);
-    charX = mounds[moundIdx].x + 25;
-    charY = mounds[moundIdx].y - 35;
-    charAction = 'plant';
-  } else if (scene.name === 'beans_climb') {
-    charX = 270;
-    charY = H * 0.56;
-    charAction = 'idle';
-  } else if (scene.name === 'plant_squash') {
-    charX = lerp(mounds[3].x, mounds[4].x, easeInOut(p));
-    charY = H * 0.65;
-    charAction = 'plant';
-  } else if (scene.name === 'squash_spreads') {
-    charX = 300;
-    charY = H * 0.56;
-    charAction = 'idle';
-  } else if (scene.name === 'full_field') {
-    charX = W/2;
-    charY = H * 0.56;
-    charAction = 'idle';
+  // Character
+  let cx,cy,ca;
+  if(scene.name==='empty_field'){
+    cx=lerp(-30,W/2,easeInOut(p));cy=H*.54;ca='walk';
+  } else if(scene.name==='plant_corn'){
+    const mi=Math.min(Math.floor(p*6),5);
+    const target=plantRows[mi]||plantRows[0];
+    const prev=plantRows[Math.max(0,mi-1)];
+    cx=lerp(prev.x,target.x,(p*6)%1);
+    cy=target.y-32;ca='plant';
+  } else if(scene.name==='corn_grows'){
+    cx=320;cy=H*.50;ca='idle';
+  } else if(scene.name==='plant_beans'){
+    const mi=Math.min(Math.floor(p*4),3);
+    cx=plantRows[mi].x+20;cy=plantRows[mi].y-32;ca='plant';
+  } else if(scene.name==='beans_climb'){
+    cx=250;cy=H*.50;ca='idle';
+  } else if(scene.name==='plant_squash'){
+    const mi=Math.min(Math.floor(p*3),2);
+    cx=plantRows[mi+8].x;cy=plantRows[mi+8].y-30;ca='plant';
+  } else if(scene.name==='squash_spreads'){
+    cx=280;cy=H*.50;ca='idle';
+  } else if(scene.name==='full_field'){
+    cx=W/2;cy=H*.50;ca='idle';
   } else {
-    charX = -100;
-    charY = H * 0.57;
-    charAction = 'idle';
+    cx=-100;cy=H*.54;ca='idle';
+  }
+  if(cx>-40&&cx<W+40) drawCharacter(cx,cy,ca,t);
+
+  // Subtitles
+  if(scene.name==='empty_field') drawSubtitle('What if you never planted corn by itself?',easeOut(Math.min(1,p*3)));
+  else if(scene.name==='plant_corn') drawSubtitle('First, plant corn in small mounds...',easeOut(Math.min(1,p*3)));
+  else if(scene.name==='corn_grows') drawSubtitle('Wait for the corn to grow tall.',easeOut(Math.min(1,p*3)));
+  else if(scene.name==='plant_beans') drawSubtitle('Then plant beans around it.',easeOut(Math.min(1,p*3)));
+  else if(scene.name==='beans_climb') drawSubtitle('The beans climb the corn stalks.',easeOut(Math.min(1,p*3)));
+  else if(scene.name==='plant_squash') drawSubtitle('Add squash between the mounds.',easeOut(Math.min(1,p*3)));
+  else if(scene.name==='squash_spreads') drawSubtitle('Its leaves shade the soil, blocking weeds.',easeOut(Math.min(1,p*3)));
+  else if(scene.name==='full_field') {
+    const ta=easeOut(Math.min(1,p*2));
+    drawText('the',W/2-70,H*.12,22,'#fff',ta);
+    drawText('Three Sisters',W/2,H*.17,38,'#e6a030',ta);
+    drawSubtitle('Together, they sustain each other — and us.',ta);
   }
 
-  if (charX > -50 && charX < W + 50) {
-    drawCharacter(charX, charY, charAction, t);
+  // End card
+  if(scene.name==='end_card') {
+    ctx.fillStyle=`rgba(25,18,10,${easeOut(Math.min(1,p*2))})`;
+    ctx.fillRect(0,0,W,H);
+    const a1=easeOut(Math.max(0,(p-.15)*1.5));
+    drawText('Never Plant Alone',W/2,H*.4,34,'#e8d5b7',a1);
+    const a2=easeOut(Math.max(0,(p-.45)*2));
+    drawText('Corn. Beans. Squash.',W/2,H*.5,20,'#a0bfa0',a2);
+    drawText('Stronger together.',W/2,H*.55,20,'#a0bfa0',a2);
   }
 
-  // ---- Subtitles ----
-  if (scene.name === 'empty_field') {
-    drawSubtitle('What if you never planted corn by itself?', easeOut(Math.min(1, p * 3)));
-  } else if (scene.name === 'plant_corn') {
-    drawSubtitle('First, plant corn in small mounds...', easeOut(Math.min(1, p * 3)));
-  } else if (scene.name === 'corn_grows') {
-    drawSubtitle('Wait for the corn to grow tall.', easeOut(Math.min(1, p * 3)));
-  } else if (scene.name === 'plant_beans') {
-    drawSubtitle('Then plant beans around it.', easeOut(Math.min(1, p * 3)));
-  } else if (scene.name === 'beans_climb') {
-    drawSubtitle('The beans climb the corn stalks.', easeOut(Math.min(1, p * 3)));
-  } else if (scene.name === 'plant_squash') {
-    drawSubtitle('Add squash between the mounds.', easeOut(Math.min(1, p * 3)));
-  } else if (scene.name === 'squash_spreads') {
-    drawSubtitle('Its leaves shade the soil, blocking weeds.', easeOut(Math.min(1, p * 3)));
-  } else if (scene.name === 'full_field') {
-    const textAlpha = easeOut(Math.min(1, p * 2));
-    drawText('the', W/2 - 80, H * 0.18, 24, '#fff', textAlpha);
-    drawText('Three Sisters', W/2, H * 0.24, 40, '#F4D03F', textAlpha);
-    drawSubtitle('Together, they sustain each other — and us.', textAlpha);
-  }
-
-  // ---- END CARD ----
-  if (scene.name === 'end_card') {
-    // Fade to warm
-    ctx.fillStyle = `rgba(30,20,10,${easeOut(Math.min(1, p * 2))})`;
-    ctx.fillRect(0, 0, W, H);
-
-    const alpha = easeOut(Math.max(0, (p - 0.2) * 1.5));
-    drawText('Never Plant Alone', W/2, H * 0.4, 36, '#E8D5B7', alpha);
-
-    const alpha2 = easeOut(Math.max(0, (p - 0.5) * 2));
-    drawText('Corn. Beans. Squash.', W/2, H * 0.5, 22, '#A0BFA0', alpha2);
-    drawText('Stronger together.', W/2, H * 0.55, 22, '#A0BFA0', alpha2);
-  }
-
-  // Scene transition fades
-  const fadeIn = Math.min(1, (t - scene.start) * 2);
-  if (fadeIn < 1 && scene.name !== 'title') {
-    ctx.fillStyle = `rgba(0,0,0,${1 - fadeIn})`;
-    ctx.fillRect(0, 0, W, H);
+  // Fade in
+  const fi=Math.min(1,(t-scene.start)*2.5);
+  if(fi<1&&scene.name!=='title'){
+    ctx.fillStyle=`rgba(0,0,0,${1-fi})`;
+    ctx.fillRect(0,0,W,H);
   }
 }
 
 // --- Playback ---
-const playBtn = document.getElementById('playBtn');
-const restartBtn = document.getElementById('restartBtn');
+let playing=false, startTime=0;
+const playBtn=document.getElementById('playBtn');
+const restartBtn=document.getElementById('restartBtn');
 
 function tick(now) {
-  if (!playing) return;
-  if (!startTime) startTime = now;
-  const elapsed = (now - startTime) / 1000;
-  const t = Math.min(elapsed, 55);
-
+  if(!playing)return;
+  if(!startTime)startTime=now;
+  const t=Math.min((now-startTime)/1000,56);
   render(t);
-
-  if (t >= 55) {
-    playing = false;
-    playBtn.textContent = 'Play';
-    return;
-  }
+  if(t>=56){playing=false;playBtn.textContent='Play';return;}
   requestAnimationFrame(tick);
 }
 
-playBtn.addEventListener('click', () => {
-  if (playing) {
-    playing = false;
-    playBtn.textContent = 'Play';
-  } else {
-    playing = true;
-    startTime = 0;
-    playBtn.textContent = 'Pause';
-    requestAnimationFrame(tick);
-  }
-});
+playBtn.onclick=()=>{
+  if(playing){playing=false;playBtn.textContent='Play';}
+  else{playing=true;startTime=0;playBtn.textContent='Pause';requestAnimationFrame(tick);}
+};
+restartBtn.onclick=()=>{playing=true;startTime=0;playBtn.textContent='Pause';requestAnimationFrame(tick);};
 
-restartBtn.addEventListener('click', () => {
-  playing = true;
-  startTime = 0;
-  playBtn.textContent = 'Pause';
-  requestAnimationFrame(tick);
-});
-
-// Show first frame
 render(0);
 </script>
 </body>
