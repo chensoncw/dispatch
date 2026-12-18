@@ -4,705 +4,780 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Never Plant Alone</title>
-<meta name="claude:search" content="An animated short about the Three Sisters farming method. A warm, illustrated canvas animation in a storybook style showing a farmer planting corn, beans, and squash together. Dense lush field, thick outlines, earthy colors.">
+<meta name="claude:search" content="A detailed animated short about the Three Sisters farming method showing cross-section views of underground root growth, seed planting, sprouting, and companion planting. Storybook illustration style with thick outlines and warm earthy colors.">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a1a; display: flex; align-items: center; justify-content: center; }
-  canvas { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
-  #controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 10px; }
-  button { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 20px; padding: 7px 18px; font: 13px/1 sans-serif; cursor: pointer; backdrop-filter: blur(8px); }
-  button:hover { background: rgba(255,255,255,0.22); }
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a1a1a;display:flex;align-items:center;justify-content:center}
+canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
+#ui{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:8px;align-items:center}
+button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:6px 16px;font:12px/1 sans-serif;cursor:pointer;backdrop-filter:blur(8px)}
+button:hover{background:rgba(255,255,255,.22)}
+#timer{color:rgba(255,255,255,.5);font:11px/1 monospace}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="controls">
-  <button id="playBtn">Play</button>
-  <button id="restartBtn">Restart</button>
-</div>
+<div id="ui"><button id="playBtn">Play</button><button id="restartBtn">Restart</button><span id="timer">0:00</span></div>
 <script>
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-const W = 540, H = 960;
-canvas.width = W; canvas.height = H;
+const C=document.getElementById('c'),X=C.getContext('2d');
+const W=540,H=960;
+C.width=W;C.height=H;
 
-const OL = 2; // outline width
+// --- UTILS ---
+function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+function easeO(t){return 1-(1-t)*(1-t)}
+function easeI(t){return t*t}
+function lerp(a,b,t){return a+(b-a)*Math.max(0,Math.min(1,t))}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
 
-function easeInOut(t) { return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; }
-function easeOut(t) { return 1-(1-t)*(1-t); }
-function lerp(a,b,t) { return a+(b-a)*Math.max(0,Math.min(1,t)); }
+// --- CONSTANTS ---
+const SOIL_Y = H * .42;  // ground line
+const OL = 2;
+
+// Colors
+const COL = {
+  skyTop:'#a8c8a0', skyBot:'#c8d8b8',
+  soilTop:'#8B6B3D', soilMid:'#6B4F2A', soilBot:'#4a3518', soilDark:'#3a2810',
+  stalk:'#5a7a3a', stalkDk:'#3a5a2a',
+  leaf1:'#4a8a3a', leaf2:'#5a9a4a', leaf3:'#3d7a2d',
+  corn:'#e6c44a', cornDk:'#b89830',
+  bean:'#2d6b22', beanLf:'#3a8a2a',
+  squashLf:'#3a8a3a', squashFr:'#d4842a',
+  root:'#8a6a3a', rootFine:'#a08050',
+  nodule:'#c06080',
+  skin:'#8D5524', shirt:'#3366AA', pants:'#5D4037', hair:'#2C1810',
+  outline:'#2a1f14',
+  seed:'#daa520', seedDk:'#a07a10',
+  worm:'#c4907a',
+  rock:'#888070'
+};
+
+// --- DRAWING HELPERS ---
+function ol(fn,fill,stroke){
+  X.fillStyle=fill;X.strokeStyle=stroke||COL.outline;X.lineWidth=OL;X.lineJoin='round';
+  fn();X.fill();X.stroke();
+}
+
+function drawText(text,x,y,sz,col,alpha){
+  X.save();X.globalAlpha=alpha;
+  X.font=`bold ${sz}px 'Segoe UI',system-ui,sans-serif`;
+  X.textAlign='center';
+  X.strokeStyle=COL.outline;X.lineWidth=4;X.strokeText(text,x,y);
+  X.fillStyle=col||'#fff';X.fillText(text,x,y);
+  X.restore();
+}
+
+function drawSub(text,alpha){
+  if(alpha<=0)return;
+  X.save();X.globalAlpha=alpha;
+  X.fillStyle='rgba(30,20,10,.6)';
+  X.beginPath();X.roundRect(W*.05,H-125,W*.9,42,8);X.fill();
+  X.fillStyle='#f0e8d8';
+  X.font='16px "Segoe UI",system-ui,sans-serif';
+  X.textAlign='center';X.fillText(text,W/2,H-99);
+  X.restore();
+}
+
+// --- SKY ---
+function drawSky(){
+  const g=X.createLinearGradient(0,0,0,SOIL_Y);
+  g.addColorStop(0,COL.skyTop);g.addColorStop(1,COL.skyBot);
+  X.fillStyle=g;X.fillRect(0,0,W,SOIL_Y);
+}
 
 // Clouds
-let clouds = [];
-for(let i=0;i<4;i++) clouds.push({x:Math.random()*W*1.4-W*.2, y:30+Math.random()*60, w:60+Math.random()*50, sp:.12+Math.random()*.15});
-
-// --- DRAWING ---
-
-function outlined(fn, fill, stroke) {
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = stroke || '#2a1f14';
-  ctx.lineWidth = OL;
-  ctx.lineJoin = 'round';
-  fn();
-  ctx.fill();
-  ctx.stroke();
-}
-
-function drawSkyBg(warmth) {
-  const grad = ctx.createLinearGradient(0,0,0,H*.45);
-  const r = Math.floor(lerp(160,180,warmth));
-  const g = Math.floor(lerp(210,210,warmth));
-  const b = Math.floor(lerp(160,140,warmth));
-  grad.addColorStop(0, `rgb(${r-20},${g-10},${b-30})`);
-  grad.addColorStop(1, `rgb(${r+20},${g+20},${b+10})`);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0,0,W,H*.5);
-}
-
-function drawCloud(x,y,w) {
-  ctx.fillStyle = 'rgba(230,235,220,0.6)';
-  ctx.beginPath();
-  ctx.ellipse(x,y,w*.5,w*.18,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x-w*.18,y-w*.07,w*.22,w*.15,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x+w*.14,y-w*.09,w*.26,w*.17,0,0,Math.PI*2);
-  ctx.fill();
-}
-
-function drawTreeTrunk(x, baseY, height, trunkW) {
-  // Thick rounded tree trunks like in the original
-  outlined(() => {
-    ctx.beginPath();
-    ctx.moveTo(x - trunkW, baseY);
-    ctx.lineTo(x - trunkW*.8, baseY - height);
-    ctx.quadraticCurveTo(x, baseY - height - trunkW, x + trunkW*.8, baseY - height);
-    ctx.lineTo(x + trunkW, baseY);
-    ctx.closePath();
-  }, '#6B4226', '#3d2816');
-  // Bark lines
-  ctx.strokeStyle = '#5a3620';
-  ctx.lineWidth = 1;
-  for(let i=1;i<4;i++) {
-    const ly = baseY - height * i/4;
-    ctx.beginPath();
-    ctx.moveTo(x - trunkW*.5, ly);
-    ctx.quadraticCurveTo(x, ly - 3, x + trunkW*.4, ly + 2);
-    ctx.stroke();
+let clouds=[];
+for(let i=0;i<3;i++)clouds.push({x:Math.random()*W,y:20+Math.random()*40,w:50+Math.random()*40,sp:.1+Math.random()*.1});
+function drawClouds(){
+  X.fillStyle='rgba(230,235,220,.5)';
+  for(const c of clouds){
+    c.x+=c.sp;if(c.x>W+80)c.x=-100;
+    X.beginPath();X.ellipse(c.x,c.y,c.w*.5,c.w*.16,0,0,Math.PI*2);X.fill();
+    X.beginPath();X.ellipse(c.x+c.w*.15,c.y-c.w*.08,c.w*.3,c.w*.14,0,0,Math.PI*2);X.fill();
   }
 }
 
-function drawTreeCanopy(x, y, r) {
-  outlined(() => {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI*2);
-  }, '#4a7a3a', '#2d4f24');
-  outlined(() => {
-    ctx.beginPath();
-    ctx.arc(x - r*.4, y - r*.3, r*.6, 0, Math.PI*2);
-  }, '#5a8a4a', '#2d4f24');
-  outlined(() => {
-    ctx.beginPath();
-    ctx.arc(x + r*.35, y - r*.2, r*.55, 0, Math.PI*2);
-  }, '#4e8040', '#2d4f24');
-}
-
-function drawBackground() {
-  // Distant tree line
-  const treeBaseY = H * .44;
-  // Large background trees (thick trunks with round canopy)
-  const trees = [
-    {x: 40, h: 120, tw: 14, cr: 35},
-    {x: 100, h: 100, tw: 12, cr: 30},
-    {x: 160, h: 130, tw: 16, cr: 38},
-    {x: 240, h: 110, tw: 13, cr: 32},
-    {x: 310, h: 140, tw: 15, cr: 36},
-    {x: 380, h: 105, tw: 12, cr: 30},
-    {x: 440, h: 125, tw: 14, cr: 34},
-    {x: 510, h: 115, tw: 13, cr: 32},
-  ];
-  // Draw canopies first (back layer)
-  for(const t of trees) {
-    drawTreeCanopy(t.x, treeBaseY - t.h - t.cr*.5, t.cr);
-  }
-  // Then trunks in front
-  for(const t of trees) {
-    drawTreeTrunk(t.x, treeBaseY, t.h, t.tw);
+// --- BACKGROUND TREES ---
+function drawBgTrees(){
+  const treeY=SOIL_Y-5;
+  const trees=[{x:30,h:80,r:25},{x:120,h:95,r:28},{x:230,h:70,r:22},{x:350,h:90,r:26},{x:460,h:75,r:24},{x:510,h:85,r:25}];
+  for(const t of trees){
+    // Canopy
+    ol(()=>{X.beginPath();X.arc(t.x,treeY-t.h-t.r*.4,t.r,0,Math.PI*2);},'#4a7a3a','#2d4f24');
+    ol(()=>{X.beginPath();X.arc(t.x-t.r*.3,treeY-t.h-t.r*.6,t.r*.5,0,Math.PI*2);},'#5a8a4a','#2d4f24');
+    // Trunk
+    ol(()=>{X.beginPath();X.rect(t.x-6,treeY-t.h,12,t.h);},'#6B4226','#3d2816');
   }
 }
 
-function drawGroundLayers() {
-  const gy = H * .48;
-  // Main ground
-  outlined(() => {
-    ctx.beginPath();
-    ctx.moveTo(-5, gy);
-    for(let x=0;x<=W+5;x+=3) {
-      ctx.lineTo(x, gy + Math.sin(x*.012)*8 + Math.sin(x*.03)*3);
+// --- SOIL CROSS SECTION ---
+function drawSoil(){
+  // Top soil layer
+  X.fillStyle=COL.soilTop;
+  X.fillRect(0,SOIL_Y,W,80);
+  // Mid layer
+  X.fillStyle=COL.soilMid;
+  X.fillRect(0,SOIL_Y+80,W,120);
+  // Deep layer
+  X.fillStyle=COL.soilBot;
+  X.fillRect(0,SOIL_Y+200,W,H-SOIL_Y-200);
+  // Dark bottom
+  X.fillStyle=COL.soilDark;
+  X.fillRect(0,SOIL_Y+320,W,H-SOIL_Y-320);
+
+  // Soil texture dots
+  X.fillStyle='rgba(0,0,0,.06)';
+  for(let i=0;i<80;i++){
+    const sx=Math.sin(i*7.3)*W/2+W/2;
+    const sy=SOIL_Y+20+Math.sin(i*4.1)*(H-SOIL_Y-80)/2+(H-SOIL_Y)/2-40;
+    X.beginPath();X.arc(sx,sy,1+Math.sin(i)*.5,0,Math.PI*2);X.fill();
+  }
+
+  // Small rocks in soil
+  X.fillStyle=COL.rock;X.strokeStyle='#6a6058';X.lineWidth=1;
+  const rocks=[{x:80,y:SOIL_Y+150},{x:200,y:SOIL_Y+280},{x:380,y:SOIL_Y+200},{x:460,y:SOIL_Y+310},{x:150,y:SOIL_Y+350}];
+  for(const r of rocks){
+    X.beginPath();X.ellipse(r.x,r.y,8+Math.sin(r.x)*3,5+Math.cos(r.x)*2,Math.sin(r.x)*.3,0,Math.PI*2);
+    X.fill();X.stroke();
+  }
+
+  // Ground line
+  X.strokeStyle=COL.outline;X.lineWidth=2.5;
+  X.beginPath();X.moveTo(0,SOIL_Y);X.lineTo(W,SOIL_Y);X.stroke();
+
+  // Grass tufts along ground line
+  X.strokeStyle='#5a8a3a';X.lineWidth=1.5;
+  for(let i=0;i<30;i++){
+    const gx=i*18+5;
+    X.beginPath();X.moveTo(gx,SOIL_Y);X.lineTo(gx-3,SOIL_Y-6-Math.sin(i)*3);X.stroke();
+    X.beginPath();X.moveTo(gx+4,SOIL_Y);X.lineTo(gx+6,SOIL_Y-5-Math.cos(i)*2);X.stroke();
+  }
+}
+
+// --- WORMS ---
+function drawWorm(x,y,wiggle){
+  X.strokeStyle=COL.worm;X.lineWidth=3;X.lineCap='round';
+  X.beginPath();
+  X.moveTo(x,y);
+  X.quadraticCurveTo(x+8*Math.sin(wiggle),y+6,x+4*Math.cos(wiggle),y+14);
+  X.quadraticCurveTo(x-6*Math.sin(wiggle+1),y+20,x+2,y+24);
+  X.stroke();
+}
+
+// --- MOUND ---
+function drawMound(cx){
+  ol(()=>{
+    X.beginPath();X.ellipse(cx,SOIL_Y,45,14,0,Math.PI,0);
+  },COL.soilTop,COL.outline);
+  X.fillStyle='#9a7b4a';
+  X.beginPath();X.ellipse(cx,SOIL_Y-2,38,9,0,Math.PI,0);X.fill();
+}
+
+// --- SEED ---
+function drawSeed(x,y,sz,rot){
+  ol(()=>{
+    X.beginPath();X.ellipse(x,y,sz,sz*.6,rot||.3,0,Math.PI*2);
+  },COL.seed,COL.seedDk);
+  // Seed line
+  X.strokeStyle=COL.seedDk;X.lineWidth=.5;
+  X.beginPath();X.moveTo(x-sz*.3,y-sz*.1);X.lineTo(x+sz*.3,y+sz*.1);X.stroke();
+}
+
+// --- ROOTS ---
+function drawRoots(cx,baseY,depth,spread,growth,color,nodules){
+  if(growth<=0)return;
+  const col=color||COL.root;
+  const d=depth*growth;
+  const s=spread*growth;
+
+  // Main taproot
+  X.strokeStyle=col;X.lineWidth=2.5;
+  X.beginPath();X.moveTo(cx,baseY);
+  X.bezierCurveTo(cx+2,baseY+d*.3,cx-3,baseY+d*.6,cx+1,baseY+d);
+  X.stroke();
+
+  // Lateral roots
+  const laterals=Math.floor(growth*6);
+  for(let i=0;i<laterals;i++){
+    const ry=baseY+d*(i+1)/(laterals+1);
+    const side=(i%2===0)?1:-1;
+    const rLen=s*(0.5+Math.sin(i*2)*.3);
+    X.strokeStyle=COL.rootFine;X.lineWidth=1.5;
+    X.beginPath();X.moveTo(cx,ry);
+    X.quadraticCurveTo(cx+side*rLen*.5,ry+5,cx+side*rLen,ry+8+Math.sin(i)*4);
+    X.stroke();
+
+    // Fine root hairs
+    if(growth>.4){
+      X.strokeStyle='rgba(140,110,70,.5)';X.lineWidth=.8;
+      const hairs=Math.floor(growth*3);
+      for(let h=0;h<hairs;h++){
+        const hx=cx+side*rLen*(h+1)/(hairs+1);
+        const hy=ry+3+h*2;
+        X.beginPath();X.moveTo(hx,hy);
+        X.lineTo(hx+side*6,hy+4+Math.sin(h)*2);X.stroke();
+      }
     }
-    ctx.lineTo(W+5, H+5);
-    ctx.lineTo(-5, H+5);
-    ctx.closePath();
-  }, '#8B6B3D', '#5a4428');
-
-  // Lighter soil layer
-  ctx.fillStyle = '#9E7B4A';
-  ctx.beginPath();
-  ctx.moveTo(-5, gy);
-  for(let x=0;x<=W+5;x+=3) {
-    ctx.lineTo(x, gy + Math.sin(x*.012)*8 + Math.sin(x*.03)*3);
   }
-  for(let x=W+5;x>=0;x-=3) {
-    ctx.lineTo(x, gy + Math.sin(x*.012)*8 + Math.sin(x*.03)*3 + 15);
-  }
-  ctx.closePath();
-  ctx.fill();
 
-  // Path at bottom
-  ctx.fillStyle = '#a08860';
-  ctx.beginPath();
-  ctx.moveTo(-5, H - 60);
-  ctx.quadraticCurveTo(W/2, H - 80, W+5, H - 55);
-  ctx.lineTo(W+5, H+5);
-  ctx.lineTo(-5, H+5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#7a6845';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Pebbles on path
-  ctx.fillStyle = '#c0a878';
-  for(let i=0;i<20;i++) {
-    const px = 30 + i * 26 + Math.sin(i*3)*8;
-    const py = H - 40 + Math.sin(i*2.5)*10;
-    ctx.beginPath();
-    ctx.ellipse(px, py, 4+Math.sin(i)*2, 3, i*.3, 0, Math.PI*2);
-    ctx.fill();
+  // Nitrogen-fixing nodules (for beans)
+  if(nodules&&growth>.3){
+    const nc=Math.floor(growth*5);
+    for(let i=0;i<nc;i++){
+      const ny=baseY+d*(i+1)/(nc+2);
+      const side=(i%2===0)?1:-1;
+      const nx=cx+side*(10+Math.sin(i)*8);
+      X.fillStyle=COL.nodule;X.strokeStyle='#904060';X.lineWidth=1;
+      X.beginPath();X.arc(nx,ny,3+Math.sin(i)*.5,0,Math.PI*2);
+      X.fill();X.stroke();
+      // Label first one
+      if(i===0&&growth>.6){
+        X.fillStyle='rgba(192,96,128,.7)';
+        X.font='9px sans-serif';X.textAlign='left';
+        X.fillText('N₂ fixing',nx+8,ny+3);
+      }
+    }
   }
 }
 
-function drawMound(cx, cy, w, h) {
-  outlined(() => {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy+2, w, h, 0, Math.PI, 0);
-  }, '#7B5A2E', '#4a3518');
-  ctx.fillStyle = '#8B6A3E';
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, w*.85, h*.65, 0, Math.PI, 0);
-  ctx.fill();
+// --- SPROUT ---
+function drawSprout(x,baseY,height){
+  if(height<=0)return;
+  // Stem coming out of soil
+  X.strokeStyle=COL.stalk;X.lineWidth=2;
+  X.beginPath();X.moveTo(x,baseY);X.lineTo(x,baseY-height);X.stroke();
+  // Two tiny leaves
+  if(height>5){
+    const lh=Math.min(height*.4,12);
+    X.fillStyle=COL.leaf1;X.strokeStyle='#2a4a1a';X.lineWidth=1;
+    X.beginPath();
+    X.moveTo(x,baseY-height+3);
+    X.quadraticCurveTo(x+lh,baseY-height-2,x+lh*.5,baseY-height+8);
+    X.quadraticCurveTo(x+2,baseY-height+5,x,baseY-height+3);
+    X.fill();X.stroke();
+    X.fillStyle=COL.leaf2;
+    X.beginPath();
+    X.moveTo(x,baseY-height+3);
+    X.quadraticCurveTo(x-lh,baseY-height-2,x-lh*.5,baseY-height+8);
+    X.quadraticCurveTo(x-2,baseY-height+5,x,baseY-height+3);
+    X.fill();X.stroke();
+  }
 }
 
-function drawCornStalk(x, baseY, height, leafSz, seed) {
-  if(height <= 0) return;
-  // Dark stalk with outline
-  ctx.strokeStyle = '#2a1f14';
-  ctx.lineWidth = OL;
-  ctx.fillStyle = '#5a7a3a';
+// --- CORN STALK (DETAILED) ---
+function drawCornFull(cx,baseY,height,growth){
+  if(height<=0)return;
+  const sw=3+height*.012;
 
   // Stalk
-  const sw = 3 + height * .015;
-  outlined(() => {
-    ctx.beginPath();
-    ctx.rect(x - sw/2, baseY - height, sw, height);
-  }, '#5a7a3a', '#2a1f14');
+  ol(()=>{X.beginPath();X.rect(cx-sw/2,baseY-height,sw,height);},COL.stalk,COL.outline);
 
-  // Nodes on stalk
-  for(let i=1; i<Math.floor(height/30); i++) {
-    const ny = baseY - i * 30;
-    ctx.fillStyle = '#4a6a2a';
-    ctx.beginPath();
-    ctx.ellipse(x, ny, sw*.8, 2, 0, 0, Math.PI*2);
-    ctx.fill();
+  // Nodes
+  for(let i=1;i<Math.floor(height/25);i++){
+    const ny=baseY-i*25;
+    X.fillStyle='#4a6a2a';
+    X.beginPath();X.ellipse(cx,ny,sw+1,2.5,0,0,Math.PI*2);X.fill();
   }
 
-  // Leaves - large, droopy, pointed
-  if(height > 15) {
-    const nl = Math.min(8, Math.floor(height/18));
-    for(let i=0;i<nl;i++) {
-      const ly = baseY - height*.25 - i*(height*.08);
-      const side = i%2===0 ? 1 : -1;
-      const lLen = leafSz * (15 + height*.12);
-      const droop = 12 + i * 2;
-      const col = i%3===0 ? '#4a8a3a' : (i%3===1 ? '#5a9a4a' : '#3d7a2d');
-      outlined(() => {
-        ctx.beginPath();
-        ctx.moveTo(x, ly);
-        ctx.bezierCurveTo(x+side*lLen*.4, ly-5, x+side*lLen*.7, ly+droop*.3, x+side*lLen, ly+droop);
-        ctx.bezierCurveTo(x+side*lLen*.6, ly+droop*.6, x+side*lLen*.2, ly+3, x, ly);
-      }, col, '#2a4a1a');
+  // Leaves
+  if(height>20){
+    const nl=Math.min(10,Math.floor(height/14));
+    for(let i=0;i<nl;i++){
+      const ly=baseY-height*.2-i*(height*.07);
+      const side=i%2===0?1:-1;
+      const lLen=12+height*.1;
+      const droop=10+i*1.5;
+      const cols=[COL.leaf1,COL.leaf2,COL.leaf3];
+      ol(()=>{
+        X.beginPath();X.moveTo(cx,ly);
+        X.bezierCurveTo(cx+side*lLen*.35,ly-4,cx+side*lLen*.65,ly+droop*.3,cx+side*lLen,ly+droop);
+        X.bezierCurveTo(cx+side*lLen*.55,ly+droop*.5,cx+side*lLen*.15,ly+2,cx,ly);
+      },cols[i%3],'#2a4a1a');
     }
   }
 
   // Ear of corn
-  if(height > 90) {
-    const earY = baseY - height*.5;
-    outlined(() => {
-      ctx.beginPath();
-      ctx.ellipse(x+9, earY, 5, 13, .2, 0, Math.PI*2);
-    }, '#e6c44a', '#8a7030');
-    // Husk leaves
-    outlined(() => {
-      ctx.beginPath();
-      ctx.moveTo(x+4, earY-14);
-      ctx.quadraticCurveTo(x+18, earY, x+4, earY+14);
-      ctx.quadraticCurveTo(x+6, earY, x+4, earY-14);
-    }, '#5a8a3a', '#2a4a1a');
+  if(height>80){
+    const ey=baseY-height*.48;
+    ol(()=>{X.beginPath();X.ellipse(cx+10,ey,5,14,.2,0,Math.PI*2);},COL.corn,COL.cornDk);
+    // Husk
+    ol(()=>{
+      X.beginPath();X.moveTo(cx+5,ey-15);
+      X.quadraticCurveTo(cx+20,ey,cx+5,ey+15);
+      X.quadraticCurveTo(cx+8,ey,cx+5,ey-15);
+    },COL.leaf1,'#2a4a1a');
+    // Silk
+    X.strokeStyle='#dab870';X.lineWidth=.8;
+    for(let i=-1;i<=1;i++){
+      X.beginPath();X.moveTo(cx+10,ey-14);
+      X.quadraticCurveTo(cx+10+i*5,ey-20,cx+8+i*8,ey-24);X.stroke();
+    }
   }
 
   // Tassel
-  if(height > 70) {
-    ctx.strokeStyle = '#c4a040';
-    ctx.lineWidth = 1.5;
-    for(let i=-2;i<=2;i++) {
-      ctx.beginPath();
-      ctx.moveTo(x, baseY-height);
-      ctx.quadraticCurveTo(x+i*4, baseY-height-10, x+i*7, baseY-height-16);
-      ctx.stroke();
+  if(height>65){
+    X.strokeStyle='#c4a040';X.lineWidth=1.5;
+    for(let i=-3;i<=3;i++){
+      X.beginPath();X.moveTo(cx,baseY-height);
+      X.quadraticCurveTo(cx+i*3,baseY-height-8,cx+i*6,baseY-height-14);X.stroke();
     }
   }
 }
 
-function drawBeanVine(cx, baseY, cornH, growth) {
-  if(growth<=0||cornH<30) return;
-  const vineH = cornH*.8*growth;
-  ctx.strokeStyle = '#2d6b22';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for(let i=0;i<=Math.floor(growth*14);i++) {
-    const t=i/14;
+// --- BEAN VINE DETAILED ---
+function drawBeanFull(cx,baseY,cornH,growth){
+  if(growth<=0||cornH<25)return;
+  const vineH=cornH*.75*growth;
+
+  // Vine spiral
+  X.strokeStyle=COL.bean;X.lineWidth=2;
+  X.beginPath();
+  const steps=Math.floor(growth*16);
+  for(let i=0;i<=steps;i++){
+    const t=i/16;
     const vy=baseY-vineH*t;
-    const vx=cx+2+Math.sin(t*Math.PI*3.5)*7;
-    if(i===0)ctx.moveTo(vx,vy);else ctx.lineTo(vx,vy);
+    const vx=cx+3+Math.sin(t*Math.PI*4)*6;
+    if(i===0)X.moveTo(vx,vy);else X.lineTo(vx,vy);
   }
-  ctx.stroke();
-  // Small leaves
-  const lc=Math.floor(growth*6);
-  for(let i=0;i<lc;i++) {
-    const t=(i+1)/7;
+  X.stroke();
+
+  // Tendrils
+  if(growth>.3){
+    X.strokeStyle='#3a7a2a';X.lineWidth=1;
+    for(let i=0;i<Math.floor(growth*4);i++){
+      const t=(i+1)/5;
+      const ty=baseY-vineH*t;
+      const tx=cx+3+Math.sin(t*Math.PI*4)*6;
+      X.beginPath();X.moveTo(tx,ty);
+      const side=i%2===0?1:-1;
+      X.bezierCurveTo(tx+side*8,ty-3,tx+side*12,ty-1,tx+side*10,ty+4);X.stroke();
+    }
+  }
+
+  // Leaves (trifoliate)
+  const lc=Math.floor(growth*7);
+  for(let i=0;i<lc;i++){
+    const t=(i+1)/8;
     const ly=baseY-vineH*t;
-    const lx=cx+2+Math.sin(t*Math.PI*3.5)*7;
-    const s=i%2===0?1:-1;
-    ctx.fillStyle = i%2===0?'#3a8a2a':'#4a9a3a';
-    ctx.strokeStyle='#2a5a1a';
-    ctx.lineWidth=1;
-    ctx.beginPath();
-    ctx.ellipse(lx+s*7,ly-1,5,3.5,s*.4,0,Math.PI*2);
-    ctx.fill();ctx.stroke();
+    const lx=cx+3+Math.sin(t*Math.PI*4)*6;
+    const side=i%2===0?1:-1;
+    // Three-part leaf
+    for(let l=-1;l<=1;l++){
+      X.fillStyle=l===0?COL.beanLf:'#4a9a3a';
+      X.strokeStyle='#1a4a1a';X.lineWidth=1;
+      X.beginPath();
+      X.ellipse(lx+side*(8+l*4),ly-1+l*2,4.5,3,side*.3+l*.2,0,Math.PI*2);
+      X.fill();X.stroke();
+    }
   }
+
   // Bean pods
-  if(growth>.65) {
-    const pc=Math.floor((growth-.65)*8);
-    for(let i=0;i<pc;i++) {
-      const t=.25+i*.14;
+  if(growth>.6){
+    const pc=Math.floor((growth-.6)*10);
+    for(let i=0;i<pc;i++){
+      const t=.2+i*.12;
       const py=baseY-vineH*t;
-      const px=cx+Math.sin(t*Math.PI*3.5)*7;
-      ctx.fillStyle='#6aaa5a';
-      ctx.strokeStyle='#3a6a2a';
-      ctx.lineWidth=1;
-      ctx.beginPath();
-      ctx.ellipse(px+10,py+4,2.5,9,.25,0,Math.PI*2);
-      ctx.fill();ctx.stroke();
+      const px=cx+Math.sin(t*Math.PI*4)*6;
+      ol(()=>{X.beginPath();X.ellipse(px+12,py+3,2.5,10,.2,0,Math.PI*2);},'#6aaa5a','#3a6a2a');
+    }
+  }
+
+  // Flowers
+  if(growth>.4&&growth<.8){
+    const fc=Math.floor((growth-.4)*6);
+    for(let i=0;i<fc;i++){
+      const t=.5+i*.1;
+      const fy=baseY-vineH*t;
+      const fx=cx+Math.sin(t*Math.PI*4)*6;
+      X.fillStyle='#e8a0d0';X.strokeStyle='#b060a0';X.lineWidth=.8;
+      for(let p=0;p<4;p++){
+        X.beginPath();
+        const pa=p*Math.PI/2;
+        X.ellipse(fx+14+Math.cos(pa)*3,fy+Math.sin(pa)*3,2.5,1.5,pa,0,Math.PI*2);
+        X.fill();X.stroke();
+      }
     }
   }
 }
 
-function drawSquashPlant(cx, baseY, growth) {
-  if(growth<=0) return;
-  const spread = growth * 40;
-  // Vines
-  ctx.strokeStyle='#2d6b22';
-  ctx.lineWidth=2.5;
-  for(let a=-1;a<=1;a+=.5) {
-    ctx.beginPath();
-    ctx.moveTo(cx,baseY);
-    ctx.quadraticCurveTo(cx+a*spread*.5,baseY-4,cx+a*spread,baseY+2);
-    ctx.stroke();
+// --- SQUASH DETAILED ---
+function drawSquashFull(cx,baseY,growth){
+  if(growth<=0)return;
+  const spread=growth*55;
+
+  // Vines sprawling
+  X.strokeStyle='#2d6b22';X.lineWidth=2.5;
+  for(let a=-1.2;a<=1.2;a+=.4){
+    X.beginPath();X.moveTo(cx,baseY);
+    X.bezierCurveTo(cx+a*spread*.3,baseY-6,cx+a*spread*.7,baseY+3,cx+a*spread,baseY+1);
+    X.stroke();
   }
+
+  // Tendrils
+  if(growth>.2){
+    X.strokeStyle='#4a8a3a';X.lineWidth=1;
+    for(let i=0;i<Math.floor(growth*5);i++){
+      const tx=cx+(i-2)*spread*.35;
+      X.beginPath();X.moveTo(tx,baseY-2);
+      X.bezierCurveTo(tx+8,baseY-10,tx+12,baseY-8,tx+10,baseY-3);X.stroke();
+    }
+  }
+
   // Large broad leaves
-  if(growth>.15) {
-    const lc=Math.floor(growth*7);
-    for(let i=0;i<lc;i++) {
-      const ang=(i-lc/2)*.35;
-      const dist=12+i*spread/lc;
-      const lx=cx+Math.cos(ang+.5)*dist;
-      const ly=baseY-2+Math.sin(ang)*4;
-      const sz=growth*12;
-      const col=i%2===0?'#3a8a3a':'#4a9a4a';
-      outlined(() => {
-        ctx.beginPath();
-        ctx.moveTo(lx,ly-sz);
-        ctx.bezierCurveTo(lx+sz*1.5,ly-sz*.6,lx+sz*1.6,ly+sz*.4,lx,ly+sz*.8);
-        ctx.bezierCurveTo(lx-sz*1.6,ly+sz*.4,lx-sz*1.5,ly-sz*.6,lx,ly-sz);
-      }, col, '#1a4a1a');
-      // Leaf vein
-      ctx.strokeStyle='#2a5a1a';
-      ctx.lineWidth=.8;
-      ctx.beginPath();
-      ctx.moveTo(lx,ly-sz*.8);
-      ctx.lineTo(lx,ly+sz*.6);
-      ctx.stroke();
+  if(growth>.15){
+    const lc=Math.floor(growth*8);
+    for(let i=0;i<lc;i++){
+      const ang=(i-lc/2)*.3;
+      const dist=10+i*spread/lc;
+      const lx=cx+Math.cos(ang+.4)*dist;
+      const ly=baseY-3+Math.sin(ang)*3;
+      const sz=growth*14;
+      const col=i%3===0?'#3a8a3a':(i%3===1?'#4a9a4a':'#2d7a2d');
+      ol(()=>{
+        X.beginPath();X.moveTo(lx,ly-sz);
+        X.bezierCurveTo(lx+sz*1.6,ly-sz*.5,lx+sz*1.7,ly+sz*.5,lx,ly+sz*.7);
+        X.bezierCurveTo(lx-sz*1.7,ly+sz*.5,lx-sz*1.6,ly-sz*.5,lx,ly-sz);
+      },col,'#1a4a1a');
+      // Veins
+      X.strokeStyle='#1a4a1a';X.lineWidth=.7;
+      X.beginPath();X.moveTo(lx,ly-sz*.8);X.lineTo(lx,ly+sz*.5);X.stroke();
+      X.beginPath();X.moveTo(lx,ly-sz*.3);X.lineTo(lx+sz*.8,ly+sz*.1);X.stroke();
+      X.beginPath();X.moveTo(lx,ly-sz*.3);X.lineTo(lx-sz*.8,ly+sz*.1);X.stroke();
     }
   }
-  // Squash fruit
-  if(growth>.55) {
-    const fg=(growth-.55)/.45;
-    const fx=cx+22, fy=baseY+1, fs=7*fg;
-    outlined(() => {
-      ctx.beginPath();
-      ctx.ellipse(fx,fy,fs,fs*.65,.15,0,Math.PI*2);
-    }, '#d4842a', '#8a5520');
-    // Stem
-    ctx.strokeStyle='#5a7a3a';
-    ctx.lineWidth=2;
-    ctx.beginPath();
-    ctx.moveTo(fx-fs*.3,fy-fs*.5);
-    ctx.lineTo(fx-fs*.5,fy-fs*.9);
-    ctx.stroke();
+
+  // Flowers
+  if(growth>.35&&growth<.7){
+    const fc=Math.floor((growth-.35)*6);
+    for(let i=0;i<fc;i++){
+      const fx=cx+(i-1)*25;
+      const fy=baseY-5;
+      X.fillStyle='#f0c030';X.strokeStyle='#c09020';X.lineWidth=1;
+      for(let p=0;p<5;p++){
+        const pa=p*Math.PI*2/5;
+        X.beginPath();X.ellipse(fx+Math.cos(pa)*5,fy+Math.sin(pa)*4,4,2.5,pa,0,Math.PI*2);
+        X.fill();X.stroke();
+      }
+    }
+  }
+
+  // Squash fruits
+  if(growth>.5){
+    const fg=(growth-.5)/.5;
+    // Multiple squash
+    const fruits=[{dx:-25,dy:3},{dx:30,dy:1}];
+    for(let fi=0;fi<Math.min(fruits.length,Math.ceil(fg*2));fi++){
+      const f=fruits[fi];
+      const fs=8*Math.min(1,fg*2-fi);
+      ol(()=>{X.beginPath();X.ellipse(cx+f.dx,baseY+f.dy,fs,fs*.6,.1*(fi+1),0,Math.PI*2);},COL.squashFr,'#8a5520');
+      // Ridges
+      X.strokeStyle='#c07020';X.lineWidth=.6;
+      for(let r=-1;r<=1;r++){
+        X.beginPath();
+        X.ellipse(cx+f.dx+r*fs*.3,baseY+f.dy,fs*.2,fs*.55,.1*(fi+1),0,Math.PI*2);
+        X.stroke();
+      }
+      // Stem
+      X.strokeStyle='#5a7a3a';X.lineWidth=2;
+      X.beginPath();X.moveTo(cx+f.dx-fs*.2,baseY+f.dy-fs*.5);X.lineTo(cx+f.dx-fs*.4,baseY+f.dy-fs);X.stroke();
+    }
   }
 }
 
-function drawBasket(x, y) {
-  // Woven basket
-  outlined(() => {
-    ctx.beginPath();
-    ctx.moveTo(x-18,y-20);
-    ctx.lineTo(x-22,y);
-    ctx.quadraticCurveTo(x,y+5,x+22,y);
-    ctx.lineTo(x+18,y-20);
-    ctx.closePath();
-  }, '#b8863a', '#6a4a20');
-  // Weave lines
-  ctx.strokeStyle='#9a7030';
-  ctx.lineWidth=1;
-  for(let i=1;i<4;i++) {
-    const iy=y-20+i*5;
-    ctx.beginPath();
-    ctx.moveTo(x-18-i,iy);
-    ctx.lineTo(x+18+i,iy);
-    ctx.stroke();
-  }
-  // Corn in basket
-  for(let i=0;i<3;i++) {
-    ctx.fillStyle='#e6c44a';
-    ctx.strokeStyle='#8a7030';
-    ctx.lineWidth=1;
-    ctx.beginPath();
-    ctx.ellipse(x-8+i*8,y-22,4,10,-.2+i*.15,0,Math.PI*2);
-    ctx.fill();ctx.stroke();
-    // Husk
-    ctx.fillStyle='#6a9a4a';
-    ctx.beginPath();
-    ctx.ellipse(x-8+i*8,y-30,3,5,0,0,Math.PI*2);
-    ctx.fill();
-  }
-}
-
-function drawCharacter(x, y, action, animT) {
-  const bob = Math.sin(animT*3)*1.5;
-  const by = y + bob;
-  const scale = .85;
-
-  ctx.save();
-  ctx.translate(x, by);
-  ctx.scale(scale, scale);
+// --- CHARACTER ---
+function drawChar(x,y,action,t){
+  const bob=Math.sin(t*3)*1.5;
+  const by=y+bob;
+  const sc=.75;
+  X.save();X.translate(x,by);X.scale(sc,sc);
 
   // Shadow
-  ctx.fillStyle='rgba(0,0,0,.12)';
-  ctx.beginPath();
-  ctx.ellipse(0,28,16,4,0,0,Math.PI*2);
-  ctx.fill();
+  X.fillStyle='rgba(0,0,0,.1)';
+  X.beginPath();X.ellipse(0,30,14,3.5,0,0,Math.PI*2);X.fill();
 
   // Legs
-  const ls = action==='walk'?Math.sin(animT*6)*5:0;
-  outlined(()=>{ctx.beginPath();ctx.rect(-7+ls,8,6,18);}, PANTS, '#2a1f14');
-  outlined(()=>{ctx.beginPath();ctx.rect(1-ls,8,6,18);}, PANTS, '#2a1f14');
-
-  // Boots
-  outlined(()=>{ctx.beginPath();ctx.roundRect(-8+ls,24,8,5,2);}, '#3E2723', '#2a1f14');
-  outlined(()=>{ctx.beginPath();ctx.roundRect(0-ls,24,8,5,2);}, '#3E2723', '#2a1f14');
+  const ls=action==='walk'?Math.sin(t*6)*5:0;
+  ol(()=>{X.beginPath();X.rect(-6+ls,10,5,16);},COL.pants,COL.outline);
+  ol(()=>{X.beginPath();X.rect(1-ls,10,5,16);},COL.pants,COL.outline);
+  ol(()=>{X.beginPath();X.roundRect(-7+ls,24,7,4,2);},'#3E2723',COL.outline);
+  ol(()=>{X.beginPath();X.roundRect(0-ls,24,7,4,2);},'#3E2723',COL.outline);
 
   // Body
-  outlined(()=>{ctx.beginPath();ctx.roundRect(-11,-16,22,26,4);}, SHIRT, '#2a1f14');
+  ol(()=>{X.beginPath();X.roundRect(-10,-14,20,24,4);},COL.shirt,COL.outline);
 
   // Arms
-  const aa = action==='plant'?Math.sin(animT*4)*.4-.2:0;
-  // Left
-  ctx.save();
-  ctx.translate(-11,-10);
-  ctx.rotate(-.25+aa);
-  outlined(()=>{ctx.beginPath();ctx.roundRect(-3,0,6,16,3);}, SHIRT, '#2a1f14');
-  outlined(()=>{ctx.beginPath();ctx.arc(0,16,3.5,0,Math.PI*2);}, SKIN, '#2a1f14');
-  ctx.restore();
-  // Right
-  ctx.save();
-  ctx.translate(11,-10);
-  ctx.rotate(.25-aa);
-  outlined(()=>{ctx.beginPath();ctx.roundRect(-3,0,6,16,3);}, SHIRT, '#2a1f14');
-  outlined(()=>{ctx.beginPath();ctx.arc(0,16,3.5,0,Math.PI*2);}, SKIN, '#2a1f14');
-  ctx.restore();
+  const aa=action==='plant'?Math.sin(t*4)*.5-.3:(action==='drop'?-.6:0);
+  X.save();X.translate(-10,-8);X.rotate(-.2+aa);
+  ol(()=>{X.beginPath();X.roundRect(-3,0,5,14,2);},COL.shirt,COL.outline);
+  ol(()=>{X.beginPath();X.arc(0,14,3,0,Math.PI*2);},COL.skin,COL.outline);
+  // Seed in hand when planting
+  if(action==='drop'){
+    X.fillStyle=COL.seed;X.beginPath();X.ellipse(1,18,3,2,.3,0,Math.PI*2);X.fill();
+  }
+  X.restore();
+  X.save();X.translate(10,-8);X.rotate(.2-aa);
+  ol(()=>{X.beginPath();X.roundRect(-2,0,5,14,2);},COL.shirt,COL.outline);
+  ol(()=>{X.beginPath();X.arc(0,14,3,0,Math.PI*2);},COL.skin,COL.outline);
+  X.restore();
 
   // Head
-  outlined(()=>{ctx.beginPath();ctx.arc(0,-26,12,0,Math.PI*2);}, SKIN, '#2a1f14');
-
-  // Hair / cap
-  outlined(()=>{
-    ctx.beginPath();
-    ctx.arc(0,-30,12,Math.PI,0);
-    ctx.closePath();
-  }, HAIR, '#2a1f14');
+  ol(()=>{X.beginPath();X.arc(0,-24,11,0,Math.PI*2);},COL.skin,COL.outline);
+  ol(()=>{X.beginPath();X.arc(0,-28,11,Math.PI,0);X.closePath();},COL.hair,COL.outline);
 
   // Eyes
-  ctx.fillStyle='#1a1a1a';
-  ctx.beginPath();
-  ctx.arc(-4,-27,1.8,0,Math.PI*2);
-  ctx.arc(4,-27,1.8,0,Math.PI*2);
-  ctx.fill();
-  // White glints
-  ctx.fillStyle='#fff';
-  ctx.beginPath();
-  ctx.arc(-3.5,-27.5,.6,0,Math.PI*2);
-  ctx.arc(4.5,-27.5,.6,0,Math.PI*2);
-  ctx.fill();
-  // Mouth
-  ctx.strokeStyle='#2a1f14';
-  ctx.lineWidth=1.5;
-  ctx.beginPath();
-  ctx.arc(0,-22,4,.1,Math.PI-.1);
-  ctx.stroke();
+  X.fillStyle='#1a1a1a';
+  X.beginPath();X.arc(-4,-25,1.6,0,Math.PI*2);X.arc(4,-25,1.6,0,Math.PI*2);X.fill();
+  X.fillStyle='#fff';
+  X.beginPath();X.arc(-3.5,-25.5,.5,0,Math.PI*2);X.arc(4.5,-25.5,.5,0,Math.PI*2);X.fill();
+  X.strokeStyle=COL.outline;X.lineWidth=1.3;
+  X.beginPath();X.arc(0,-20,3.5,.1,Math.PI-.1);X.stroke();
 
-  ctx.restore();
-}
-
-const SKIN = '#8D5524';
-const SHIRT = '#3366AA';
-const PANTS = '#5D4037';
-const HAIR = '#2C1810';
-
-// Plant positions - DENSE, like the original
-const plantRows = [];
-for(let row=0;row<6;row++) {
-  const ry = H*.52 + row*42;
-  const count = 4 + (row%2);
-  for(let col=0;col<count;col++) {
-    const rx = 60 + col*(W-120)/(count-1) + (row%2)*30 + Math.sin(row*col)*10;
-    plantRows.push({x:rx, y:ry, row, col});
-  }
-}
-
-function drawText(text,x,y,size,color,alpha) {
-  ctx.save();
-  ctx.globalAlpha=alpha;
-  ctx.font=`bold ${size}px 'Segoe UI',system-ui,sans-serif`;
-  ctx.textAlign='center';
-  ctx.strokeStyle='#2a1f14';
-  ctx.lineWidth=4;
-  ctx.strokeText(text,x,y);
-  ctx.fillStyle=color||'#fff';
-  ctx.fillText(text,x,y);
-  ctx.restore();
-}
-
-function drawSubtitle(text,alpha) {
-  if(alpha<=0)return;
-  ctx.save();
-  ctx.globalAlpha=alpha;
-  ctx.fillStyle='rgba(30,20,10,.55)';
-  ctx.beginPath();
-  ctx.roundRect(W*.06,H-130,W*.88,46,8);
-  ctx.fill();
-  ctx.fillStyle='#f0e8d8';
-  ctx.font='17px "Segoe UI",system-ui,sans-serif';
-  ctx.textAlign='center';
-  ctx.fillText(text,W/2,H-102);
-  ctx.restore();
+  X.restore();
 }
 
 // --- SCENES ---
-const scenes = [
-  {start:0,end:4,name:'title'},
-  {start:4,end:8,name:'empty_field'},
-  {start:8,end:13,name:'plant_corn'},
-  {start:13,end:21,name:'corn_grows'},
-  {start:21,end:26,name:'plant_beans'},
-  {start:26,end:33,name:'beans_climb'},
-  {start:33,end:38,name:'plant_squash'},
-  {start:38,end:45,name:'squash_spreads'},
-  {start:45,end:51,name:'full_field'},
-  {start:51,end:56,name:'end_card'},
+// 0-4 title, 4-8 show field, 8-14 dig+drop seeds, 14-18 roots grow underground,
+// 18-24 corn sprouts+grows, 24-29 plant beans, 29-34 bean roots+nodules,
+// 34-40 beans climb, 40-45 plant squash, 45-52 squash grows+full, 52-58 reveal, 58-63 end
+const SC=[
+  {s:0,e:4,n:'title'},
+  {s:4,e:8,n:'show_field'},
+  {s:8,e:14,n:'plant_seeds'},
+  {s:14,e:19,n:'roots_grow'},
+  {s:19,e:26,n:'corn_grows'},
+  {s:26,e:31,n:'plant_beans'},
+  {s:31,e:36,n:'bean_roots'},
+  {s:36,e:42,n:'beans_climb'},
+  {s:42,e:47,n:'plant_squash'},
+  {s:47,e:54,n:'squash_grows'},
+  {s:54,e:60,n:'full_field'},
+  {s:60,e:65,n:'end_card'},
 ];
+function getS(t){for(const s of SC)if(t>=s.s&&t<s.e)return{...s,p:(t-s.s)/(s.e-s.s)};return{n:'end_card',p:1,s:60,e:65};}
 
-function getScene(t) {
-  for(const s of scenes) if(t>=s.start&&t<s.end) return {...s,progress:(t-s.start)/(s.end-s.start)};
-  return {name:'end_card',progress:1,start:51,end:56};
-}
+// Plant positions (3 mounds for detail view)
+const mounds=[{x:130},{x:270},{x:410}];
 
-function render(t) {
-  ctx.clearRect(0,0,W,H);
-  const scene = getScene(t);
-  const p = scene.progress;
+function render(t){
+  X.clearRect(0,0,W,H);
+  const sc=getS(t);
+  const p=sc.p;
 
   // ---- TITLE ----
-  if(scene.name==='title') {
-    const grad=ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,'#2a3a28');
-    grad.addColorStop(.5,'#3d5a3a');
-    grad.addColorStop(1,'#1a2a18');
-    ctx.fillStyle=grad;
-    ctx.fillRect(0,0,W,H);
+  if(sc.n==='title'){
+    const g=X.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#2a3a28');g.addColorStop(.5,'#3d5a3a');g.addColorStop(1,'#1a2a18');
+    X.fillStyle=g;X.fillRect(0,0,W,H);
 
-    // Seeds
-    const sa=easeOut(Math.min(1,p*2.5));
-    ctx.save();ctx.globalAlpha=sa;
-    ctx.fillStyle='#daa520';ctx.strokeStyle='#8a6a10';ctx.lineWidth=1.5;
-    for(let i=0;i<3;i++) {
-      ctx.beginPath();
-      ctx.ellipse(W/2-25+i*25,H*.43,8,5,.3+i*.2,0,Math.PI*2);
-      ctx.fill();ctx.stroke();
-    }
-    ctx.restore();
+    // Three seeds
+    const sa=easeO(Math.min(1,p*2.5));
+    X.save();X.globalAlpha=sa;
+    drawSeed(W/2-30,H*.43,8,.2);
+    drawSeed(W/2,H*.43,8,.5);
+    drawSeed(W/2+30,H*.43,8,.8);
+    X.restore();
 
-    const ta=easeOut(Math.max(0,(p-.08)*1.4));
-    drawText('Never Plant',W/2,H*.34,40,'#e8d5b7',ta);
-    drawText('Alone',W/2,H*.40,40,'#e8d5b7',ta);
+    const ta=easeO(Math.max(0,(p-.08)*1.4));
+    drawText('Never Plant',W/2,H*.33,38,'#e8d5b7',ta);
+    drawText('Alone',W/2,H*.39,38,'#e8d5b7',ta);
 
-    const sa2=easeOut(Math.max(0,(p-.35)*2));
-    drawText('a story of companion planting',W/2,H*.52,16,'#a0bfa0',sa2);
+    const sa2=easeO(Math.max(0,(p-.35)*2));
+    drawText('a story of companion planting',W/2,H*.52,15,'#a0bfa0',sa2);
 
-    if(p>.75){ctx.fillStyle=`rgba(0,0,0,${(p-.75)*4})`;ctx.fillRect(0,0,W,H);}
+    if(p>.75){X.fillStyle=`rgba(0,0,0,${(p-.75)*4})`;X.fillRect(0,0,W,H);}
     return;
   }
 
-  // ---- FIELD SCENES ----
-  drawSkyBg(t>45?.3:0);
-  for(const c of clouds){c.x+=c.sp;if(c.x>W+80)c.x=-100;drawCloud(c.x,c.y,c.w);}
-  drawBackground();
-  drawGroundLayers();
+  // ---- ALL FIELD SCENES ----
+  drawSky();
+  drawClouds();
+  drawBgTrees();
+  drawSoil();
 
-  // Growth values
-  const cornG = t>=13 ? easeOut(Math.min(1,(t-13)/8)) : 0;
-  const cornH = cornG * 160;
-  const beanG = t>=26 ? easeOut(Math.min(1,(t-26)/7)) : 0;
-  const squashG = t>=38 ? easeOut(Math.min(1,(t-38)/7)) : 0;
+  // Worms (always there, wiggling)
+  drawWorm(100,SOIL_Y+60,t*2);
+  drawWorm(350,SOIL_Y+180,t*1.5+1);
+  drawWorm(450,SOIL_Y+100,t*1.8+2);
 
-  // Mounds
-  const moundApp = t>=8 ? Math.min(1,(t-8)/3) : 0;
-  for(let i=0;i<plantRows.length;i++) {
-    const pl=plantRows[i];
-    const ma=Math.min(1,Math.max(0,moundApp*plantRows.length*.4-i*.3));
-    if(ma>0){ctx.globalAlpha=ma;drawMound(pl.x,pl.y,28,10);ctx.globalAlpha=1;}
-  }
+  // --- Growth timeline ---
+  const moundVis = t>=6 ? Math.min(1,(t-6)/2) : 0;
+  const seedVis = t>=9 ? Math.min(1,(t-9)/2) : 0;
+  const seedFall = t>=10 ? Math.min(1,(t-10)/2) : 0; // seeds drop into soil
+  const cornRootG = t>=14 ? easeO(Math.min(1,(t-14)/5)) : 0;
+  const cornSproutG = t>=17 ? easeO(Math.min(1,(t-17)/3)) : 0;
+  const cornFullG = t>=19 ? easeO(Math.min(1,(t-19)/7)) : 0;
+  const cornH = cornFullG * 150;
+  const beanSeedVis = t>=27 ? Math.min(1,(t-27)/2) : 0;
+  const beanRootG = t>=31 ? easeO(Math.min(1,(t-31)/5)) : 0;
+  const beanVineG = t>=36 ? easeO(Math.min(1,(t-36)/6)) : 0;
+  const squashSeedVis = t>=43 ? Math.min(1,(t-43)/2) : 0;
+  const squashRootG = t>=45 ? easeO(Math.min(1,(t-45)/4)) : 0;
+  const squashG = t>=47 ? easeO(Math.min(1,(t-47)/7)) : 0;
 
-  // Seeds
-  if(t>=9&&t<15) {
-    const sv=Math.min(1,(t-9)/2)*(t<14?1:Math.max(0,1-(t-14)));
-    ctx.globalAlpha=sv;
-    for(const pl of plantRows){
-      ctx.fillStyle='#daa520';
-      ctx.beginPath();ctx.arc(pl.x-3,pl.y-6,2,0,Math.PI*2);ctx.fill();
-      ctx.beginPath();ctx.arc(pl.x+2,pl.y-4,1.5,0,Math.PI*2);ctx.fill();
+  // --- Draw each mound ---
+  for(const m of mounds){
+    // Mound
+    if(moundVis>0){X.globalAlpha=moundVis;drawMound(m.x);X.globalAlpha=1;}
+
+    // Corn seeds dropping into soil
+    if(seedVis>0&&seedFall<1){
+      const sy=lerp(SOIL_Y-25,SOIL_Y+15,seedFall);
+      X.globalAlpha=seedVis;
+      drawSeed(m.x-8,sy,4,.3);
+      drawSeed(m.x,sy+3,3.5,.6);
+      drawSeed(m.x+7,sy+1,4,.1);
+      X.globalAlpha=1;
     }
-    ctx.globalAlpha=1;
-  }
-
-  // Draw plants sorted by Y
-  const sorted=[...plantRows].sort((a,b)=>a.y-b.y);
-  for(const pl of sorted) {
-    if(squashG>0) drawSquashPlant(pl.x-15, pl.y+3, squashG);
-    if(cornG>0) {
-      const h1=cornH*(.8+Math.sin(pl.x*.1)*.2);
-      const h2=cornH*(.85+Math.cos(pl.x*.15)*.15);
-      drawCornStalk(pl.x-8, pl.y-8, h1, cornG);
-      drawCornStalk(pl.x+6, pl.y-8, h2, cornG);
-      if(pl.col%2===0) drawCornStalk(pl.x-1, pl.y-6, h1*.9, cornG);
+    // Seeds settled in soil
+    if(seedFall>=1&&cornSproutG<.5){
+      X.globalAlpha=Math.max(0,1-cornSproutG*2);
+      drawSeed(m.x-8,SOIL_Y+15,4,.3);
+      drawSeed(m.x,SOIL_Y+18,3.5,.6);
+      drawSeed(m.x+7,SOIL_Y+16,4,.1);
+      X.globalAlpha=1;
     }
-    if(beanG>0) drawBeanVine(pl.x-8, pl.y-8, cornH*.8, beanG);
+
+    // CORN ROOTS growing underground
+    if(cornRootG>0){
+      drawRoots(m.x-8,SOIL_Y+15,180,50,cornRootG,COL.root,false);
+      drawRoots(m.x+7,SOIL_Y+16,160,45,cornRootG*0.9,COL.root,false);
+    }
+
+    // Corn sprouts emerging
+    if(cornSproutG>0&&cornFullG<.1){
+      const sh=cornSproutG*30;
+      drawSprout(m.x-8,SOIL_Y,sh);
+      drawSprout(m.x+7,SOIL_Y,sh*.85);
+    }
+
+    // Full corn
+    if(cornFullG>0){
+      drawCornFull(m.x-8,SOIL_Y,cornH,cornFullG);
+      drawCornFull(m.x+7,SOIL_Y,cornH*.9,cornFullG);
+    }
+
+    // Bean seeds near corn base
+    if(beanSeedVis>0){
+      const bsy=lerp(SOIL_Y-20,SOIL_Y+12,Math.min(1,beanSeedVis*2));
+      X.globalAlpha=beanSeedVis*(beanRootG<.3?1:Math.max(0,1-beanRootG*2));
+      X.fillStyle='#8B4513';X.strokeStyle='#5a2a0a';X.lineWidth=1;
+      X.beginPath();X.ellipse(m.x-20,bsy,3,2,.2,0,Math.PI*2);X.fill();X.stroke();
+      X.beginPath();X.ellipse(m.x+20,bsy+2,3,2,.4,0,Math.PI*2);X.fill();X.stroke();
+      X.globalAlpha=1;
+    }
+
+    // BEAN ROOTS with nitrogen nodules
+    if(beanRootG>0){
+      drawRoots(m.x-20,SOIL_Y+12,140,40,beanRootG,'#6a5030',true);
+      drawRoots(m.x+20,SOIL_Y+14,130,35,beanRootG*.85,'#6a5030',true);
+    }
+
+    // Bean vines climbing
+    if(beanVineG>0){
+      drawBeanFull(m.x-8,SOIL_Y,cornH,beanVineG);
+    }
+
+    // Squash seeds between mounds
+    if(squashSeedVis>0&&m!==mounds[2]){
+      const midX=(m.x+mounds[mounds.indexOf(m)+1].x)/2;
+      const ssy=lerp(SOIL_Y-18,SOIL_Y+10,Math.min(1,squashSeedVis*2));
+      X.globalAlpha=squashSeedVis*(squashRootG<.3?1:Math.max(0,1-squashRootG*2));
+      X.fillStyle='#c8c8a0';X.strokeStyle='#8a8a60';X.lineWidth=1;
+      X.beginPath();X.ellipse(midX,ssy,3.5,2,.3,0,Math.PI*2);X.fill();X.stroke();
+      X.globalAlpha=1;
+
+      // Squash roots
+      if(squashRootG>0) drawRoots(midX,SOIL_Y+10,100,60,squashRootG,'#7a6a3a',false);
+      // Squash plants
+      if(squashG>0) drawSquashFull(midX,SOIL_Y-3,squashG);
+    }
   }
 
-  // Basket (visible in full field)
-  if(t>=45) {
-    const ba=easeOut(Math.min(1,(t-45)/2));
-    ctx.globalAlpha=ba;
-    drawBasket(W-60, H-90);
-    ctx.globalAlpha=1;
+  // --- CHARACTER ---
+  let cx=-100,cy=SOIL_Y-30,ca='idle';
+  if(sc.n==='show_field'){cx=lerp(-30,W/2,ease(p));cy=SOIL_Y-30;ca='walk';}
+  else if(sc.n==='plant_seeds'){
+    const mi=Math.floor(p*3);
+    const target=mounds[Math.min(mi,2)];
+    cx=target.x;cy=SOIL_Y-30;ca='drop';
+  }
+  else if(sc.n==='roots_grow'){cx=400;cy=SOIL_Y-30;ca='idle';}
+  else if(sc.n==='corn_grows'){cx=430;cy=SOIL_Y-30;ca='idle';}
+  else if(sc.n==='plant_beans'){
+    const mi=Math.floor(p*3);
+    cx=mounds[Math.min(mi,2)].x+25;cy=SOIL_Y-30;ca='drop';
+  }
+  else if(sc.n==='bean_roots'){cx=450;cy=SOIL_Y-30;ca='idle';}
+  else if(sc.n==='beans_climb'){cx=W/2;cy=SOIL_Y-30;ca='idle';}
+  else if(sc.n==='plant_squash'){cx=200;cy=SOIL_Y-30;ca='drop';}
+  else if(sc.n==='squash_grows'){cx=W/2;cy=SOIL_Y-30;ca='idle';}
+  else if(sc.n==='full_field'){cx=W/2;cy=SOIL_Y-30;ca='idle';}
+
+  if(cx>-40&&cx<W+40) drawChar(cx,cy,ca,t);
+
+  // --- LABELS ---
+  if(sc.n==='roots_grow'&&cornRootG>.3){
+    X.save();X.globalAlpha=Math.min(1,(cornRootG-.3)*3);
+    X.fillStyle='rgba(200,180,140,.8)';X.font='bold 11px sans-serif';X.textAlign='center';
+    X.fillText('Roots reaching for water',W/2,SOIL_Y+250);
+    X.restore();
+  }
+  if(sc.n==='bean_roots'&&beanRootG>.4){
+    X.save();X.globalAlpha=Math.min(1,(beanRootG-.4)*3);
+    X.fillStyle='rgba(192,96,128,.8)';X.font='bold 11px sans-serif';X.textAlign='center';
+    X.fillText('Bacteria fix nitrogen from air → soil',W/2,SOIL_Y+220);
+    X.restore();
   }
 
-  // Character
-  let cx,cy,ca;
-  if(scene.name==='empty_field'){
-    cx=lerp(-30,W/2,easeInOut(p));cy=H*.54;ca='walk';
-  } else if(scene.name==='plant_corn'){
-    const mi=Math.min(Math.floor(p*6),5);
-    const target=plantRows[mi]||plantRows[0];
-    const prev=plantRows[Math.max(0,mi-1)];
-    cx=lerp(prev.x,target.x,(p*6)%1);
-    cy=target.y-32;ca='plant';
-  } else if(scene.name==='corn_grows'){
-    cx=320;cy=H*.50;ca='idle';
-  } else if(scene.name==='plant_beans'){
-    const mi=Math.min(Math.floor(p*4),3);
-    cx=plantRows[mi].x+20;cy=plantRows[mi].y-32;ca='plant';
-  } else if(scene.name==='beans_climb'){
-    cx=250;cy=H*.50;ca='idle';
-  } else if(scene.name==='plant_squash'){
-    const mi=Math.min(Math.floor(p*3),2);
-    cx=plantRows[mi+8].x;cy=plantRows[mi+8].y-30;ca='plant';
-  } else if(scene.name==='squash_spreads'){
-    cx=280;cy=H*.50;ca='idle';
-  } else if(scene.name==='full_field'){
-    cx=W/2;cy=H*.50;ca='idle';
-  } else {
-    cx=-100;cy=H*.54;ca='idle';
-  }
-  if(cx>-40&&cx<W+40) drawCharacter(cx,cy,ca,t);
-
-  // Subtitles
-  if(scene.name==='empty_field') drawSubtitle('What if you never planted corn by itself?',easeOut(Math.min(1,p*3)));
-  else if(scene.name==='plant_corn') drawSubtitle('First, plant corn in small mounds...',easeOut(Math.min(1,p*3)));
-  else if(scene.name==='corn_grows') drawSubtitle('Wait for the corn to grow tall.',easeOut(Math.min(1,p*3)));
-  else if(scene.name==='plant_beans') drawSubtitle('Then plant beans around it.',easeOut(Math.min(1,p*3)));
-  else if(scene.name==='beans_climb') drawSubtitle('The beans climb the corn stalks.',easeOut(Math.min(1,p*3)));
-  else if(scene.name==='plant_squash') drawSubtitle('Add squash between the mounds.',easeOut(Math.min(1,p*3)));
-  else if(scene.name==='squash_spreads') drawSubtitle('Its leaves shade the soil, blocking weeds.',easeOut(Math.min(1,p*3)));
-  else if(scene.name==='full_field') {
-    const ta=easeOut(Math.min(1,p*2));
-    drawText('the',W/2-70,H*.12,22,'#fff',ta);
-    drawText('Three Sisters',W/2,H*.17,38,'#e6a030',ta);
-    drawSubtitle('Together, they sustain each other — and us.',ta);
+  // --- SUBTITLES ---
+  if(sc.n==='show_field') drawSub('Start with a patch of open ground.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='plant_seeds') drawSub('Plant corn seeds into small mounds.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='roots_grow') drawSub('Underground, roots push deep into the soil.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='corn_grows') drawSub('The corn grows tall — stalks, leaves, tassels.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='plant_beans') drawSub('Plant bean seeds at the base of each corn.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='bean_roots') drawSub('Bean roots grow nodules that fix nitrogen.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='beans_climb') drawSub('The bean vines spiral up the corn stalks.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='plant_squash') drawSub('Plant squash seeds between the mounds.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='squash_grows') drawSub('Broad leaves shade the soil. Squash fruit grows.',easeO(Math.min(1,p*3)));
+  else if(sc.n==='full_field'){
+    const ta=easeO(Math.min(1,p*2));
+    drawText('the',W/2-65,70,20,'#fff',ta);
+    drawText('Three Sisters',W/2,96,36,'#e6a030',ta);
+    drawSub('Together, they sustain each other — and us.',ta);
   }
 
-  // End card
-  if(scene.name==='end_card') {
-    ctx.fillStyle=`rgba(25,18,10,${easeOut(Math.min(1,p*2))})`;
-    ctx.fillRect(0,0,W,H);
-    const a1=easeOut(Math.max(0,(p-.15)*1.5));
-    drawText('Never Plant Alone',W/2,H*.4,34,'#e8d5b7',a1);
-    const a2=easeOut(Math.max(0,(p-.45)*2));
-    drawText('Corn. Beans. Squash.',W/2,H*.5,20,'#a0bfa0',a2);
-    drawText('Stronger together.',W/2,H*.55,20,'#a0bfa0',a2);
+  // ---- END CARD ----
+  if(sc.n==='end_card'){
+    X.fillStyle=`rgba(25,18,10,${easeO(Math.min(1,p*2))})`;
+    X.fillRect(0,0,W,H);
+    const a1=easeO(Math.max(0,(p-.15)*1.5));
+    drawText('Never Plant Alone',W/2,H*.38,32,'#e8d5b7',a1);
+    const a2=easeO(Math.max(0,(p-.4)*2));
+    drawText('Corn. Beans. Squash.',W/2,H*.48,19,'#a0bfa0',a2);
+    drawText('Stronger together.',W/2,H*.53,19,'#a0bfa0',a2);
+    const a3=easeO(Math.max(0,(p-.6)*2));
+    drawText('Each gives what the others need.',W/2,H*.60,14,'#80a080',a3);
   }
 
   // Fade in
-  const fi=Math.min(1,(t-scene.start)*2.5);
-  if(fi<1&&scene.name!=='title'){
-    ctx.fillStyle=`rgba(0,0,0,${1-fi})`;
-    ctx.fillRect(0,0,W,H);
-  }
+  const fi=Math.min(1,(t-sc.s)*2.5);
+  if(fi<1&&sc.n!=='title'){X.fillStyle=`rgba(0,0,0,${1-fi})`;X.fillRect(0,0,W,H);}
 }
 
-// --- Playback ---
-let playing=false, startTime=0;
+// --- PLAYBACK ---
+let playing=false,startTime=0;
 const playBtn=document.getElementById('playBtn');
 const restartBtn=document.getElementById('restartBtn');
+const timer=document.getElementById('timer');
 
-function tick(now) {
+function tick(now){
   if(!playing)return;
   if(!startTime)startTime=now;
-  const t=Math.min((now-startTime)/1000,56);
+  const t=Math.min((now-startTime)/1000,65);
   render(t);
-  if(t>=56){playing=false;playBtn.textContent='Play';return;}
+  const m=Math.floor(t/60),s=Math.floor(t%60);
+  timer.textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  if(t>=65){playing=false;playBtn.textContent='Play';return;}
   requestAnimationFrame(tick);
 }
 
